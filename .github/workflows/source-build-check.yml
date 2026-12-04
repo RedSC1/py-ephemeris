@@ -7,6 +7,7 @@ on:
       - 'pyproject.toml'
       - 'src/**'
       - 'packages/**'
+      - 'tests/test_astrology.py'
       - 'tests/test_release_core_pin.py'
       - '.github/scripts/core_pin.py'
       - '.github/workflows/source-build-check.yml'
@@ -74,4 +75,5 @@ jobs:
           python -m pip install --no-index --find-links "$RUNNER_TEMP/source-wheels" py-ephemeris py-ephemeris-bazi py-ephemeris-ziwei
           python -c "import taiyin_bazi; assert taiyin_bazi._native.supports_reverse_lookup"
           python -m pytest packages/taiyin-bazi/tests/test_shen_sha_catalog.py packages/taiyin-bazi/tests/test_reverse_lookup.py -q
+          env -u TAIYIN_SOURCE_DIR python -m pytest tests/test_astrology.py -q
           python -c "import taiyin, taiyin_bazi, taiyin_ziwei; print(taiyin.__file__, taiyin_bazi.__file__, taiyin_ziwei.__file__)"

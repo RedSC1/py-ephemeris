@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add Equal MC, Vehlow, Sripati, and Meridian houses, plus traditional sidereal
+  house cusps and geometric house placement at UT1, TT, or explicit ARMC.
+- Keep longitude-only placement unchanged. An explicitly enabled Koch
+  approximation reports `ResultFlag.kochApprox` on the call that used it.
+- Add opt-in True Revati, True Pushya, and True Mula ayanamsha presets without
+  changing the default. Pin all three Python packages to C++ `v1.2.0`.
+
 ## 1.1.0
 
 - Add `BaziContext.reverse_lookup_at_ut1` and `BaziReverseCandidate`, reusing

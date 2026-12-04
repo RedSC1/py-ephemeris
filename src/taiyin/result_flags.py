@@ -19,3 +19,4 @@ class ResultFlag(IntFlag):
     historicalEventAssignmentApplied = 1 << 4
     historicalCalendarRulesApplied = 1 << 5
     historicalPillarTermsApplied = 1 << 6
+    kochApprox = 1 << 7

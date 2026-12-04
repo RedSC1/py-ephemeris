@@ -6,11 +6,11 @@ find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 
 # Exact public source release; keep all three packages in lockstep.
-set(TAIYIN_CORE_REVISION "v1.1.0")
+set(TAIYIN_CORE_REVISION "v1.2.0")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "954979c23897682a23b78f2f1751ee72c4665c2d64542ee62530177228cec842")
+    "62ca10e13c2fbe367035049d9e380fc23eb83f6928e18a2f001fb2a6a1319eef")
 set(
     TAIYIN_SOURCE_DIR
     ""
