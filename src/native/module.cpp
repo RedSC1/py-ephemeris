@@ -1619,6 +1619,26 @@ taiyin::astrology::HouseResult house_result_from_dict(const py::dict& value) {
     return result;
 }
 
+py::dict house_position_to_dict(const taiyin::astrology::HousePositionResult& value) {
+    py::dict result;
+    result["house_number"] = value.house_number;
+    result["fraction"] = value.fraction;
+    result["continuous_house_position"] = value.continuous_house_position;
+    return result;
+}
+
+template <typename Call>
+py::dict call_geometric_house_position(
+    const NativeCalcContext& context, const char* operation, Call&& call
+) {
+    taiyin::astrology::HousePositionResult value;
+    uint32_t result_flags = 0u;
+    const Status status = call_native_without_gil([&]() { return call(&value, &result_flags); });
+    context.record_status(status, operation, context.last_result_flags() | result_flags);
+    require_ok(status, operation);
+    return house_position_to_dict(value);
+}
+
 template <typename T>
 py::dict visibility_event_to_dict(const T& value, const EphemerisEvalDiagnostic& diagnostic) {
     py::dict result;
@@ -4514,17 +4534,64 @@ PYBIND11_MODULE(_native, module) {
             }), "Astrology.houses_at_tt");
             return house_result_to_dict(value);
         })
+        .def("sidereal_houses_at_ut1", [](const NativeCalcContext& context, const SplitJulianDate& jd_ut1,
+                                            int system_id, int ayanamsha_id, uint64_t flags) {
+            taiyin::astrology::HouseResult value;
+            require_ok(call_native_without_gil([&]() {
+                return taiyin::astrology::calc_sidereal_houses_ut(
+                    &context, jd_ut1, system_id, ayanamsha_id, flags, &value);
+            }), "Astrology.sidereal_houses_at_ut1");
+            return house_result_to_dict(value);
+        })
+        .def("sidereal_houses_at_tt", [](const NativeCalcContext& context, const SplitJulianDate& jd_tt,
+                                           int system_id, int ayanamsha_id, uint64_t flags) {
+            taiyin::astrology::HouseResult value;
+            require_ok(call_native_without_gil([&]() {
+                return taiyin::astrology::calc_sidereal_houses_tt(
+                    &context, jd_tt, system_id, ayanamsha_id, flags, &value);
+            }), "Astrology.sidereal_houses_at_tt");
+            return house_result_to_dict(value);
+        })
         .def("house_position_of", [](const NativeCalcContext&, const py::dict& houses,
                                        double longitude_radians) {
             const taiyin::astrology::HouseResult native_houses = house_result_from_dict(houses);
             taiyin::astrology::HousePositionResult value;
             require_ok(taiyin::astrology::calc_house_position_from_longitude(
                 &native_houses, longitude_radians, &value), "Astrology.house_position_of");
-            py::dict result;
-            result["house_number"] = value.house_number;
-            result["fraction"] = value.fraction;
-            result["continuous_house_position"] = value.continuous_house_position;
-            return result;
+            return house_position_to_dict(value);
+        })
+        .def("house_position_from_ecliptic", [](const NativeCalcContext& context, double armc,
+                double observer_latitude, double obliquity, double longitude, double latitude,
+                int model_id, bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.house_position_from_ecliptic",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_from_ecliptic(
+                        armc, observer_latitude, obliquity, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
+        })
+        .def("geometric_house_position_at_ut1", [](const NativeCalcContext& context,
+                const SplitJulianDate& jd_ut1, double longitude, double latitude, int model_id,
+                bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.geometric_house_position_at_ut1",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_geometric_ut(
+                        &context, jd_ut1, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
+        })
+        .def("geometric_house_position_at_tt", [](const NativeCalcContext& context,
+                const SplitJulianDate& jd_tt, double longitude, double latitude, int model_id,
+                bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.geometric_house_position_at_tt",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_geometric_tt(
+                        &context, jd_tt, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
         })
         .def("lunar_true_node_at_tt", [](const NativeCalcContext& context,
                                            const SplitJulianDate& jd_tt, int kind, uint32_t flags) {

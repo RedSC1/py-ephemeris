@@ -371,6 +371,13 @@ houses, houses_flags = context.astrology.houses_at_ut1(
 )
 ```
 
+Use `sidereal_houses_at_ut1()` or `sidereal_houses_at_tt()` for traditional
+sidereal cusps. `house_position_of()` is longitude-only; the
+`geometric_house_position_at_ut1()`, `geometric_house_position_at_tt()`,
+and `house_position_from_ecliptic()` methods accept true tropical ecliptic
+longitude and latitude. See the [astrology guide](guides/astrology-and-houses.md)
+for supported systems, examples, and the optional Koch warning.
+
 Custom ayanamsha and house-system callbacks are registered on `Ephemeris` and
 return registration handles that can be closed after setup.
 

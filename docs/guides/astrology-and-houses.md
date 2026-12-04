@@ -43,9 +43,45 @@ described in the [position guide](positions-and-observers.md#apparent-correction
 remain available when a different convention is intentional.
 
 Built-in ayanamshas include Fagan/Bradley, Lahiri, Raman, Krishnamurti,
-Galactic Center 0 Sagittarius, and True Chitra. Built-in house systems include
-whole sign, equal, Porphyry, Placidus, Koch, Regiomontanus, Campanus,
-Alcabitius, Polich/Page, and Morinus.
+Galactic Center 0 Sagittarius, True Chitra, True Revati, True Pushya, and
+True Mula. The default is still Fagan/Bradley. The 14 house systems include
+Equal MC (`equalMc`), Vehlow, Sripati, and Meridian.
+
+## Sidereal cusps and geometric placement
+
+`houses_at_ut1()` and `houses_at_tt()` are tropical. For traditional
+sidereal houses, pass the same ayanamsha you use for planetary positions:
+
+```python
+sidereal_houses, flags = ctx.astrology.sidereal_houses_at_ut1(
+    ut1,
+    system=taiyin.HouseSystem.wholeSign,
+    ayanamsha=taiyin.Ayanamsha.lahiri,
+)
+```
+
+The cusps and Ascendant are sidereal, but ARMC remains equatorial. Use
+`sidereal_houses_at_tt()` for a TT input. Fixed-epoch and invariable-plane
+projections are not supported for houses.
+
+`house_position_of(houses, longitude_radians)` locates a longitude between
+cusps in the same zodiac. For a geometric placement, pass the object's
+**true tropical ecliptic longitude and latitude of date**, in radians:
+
+```python
+placement, flags = ctx.astrology.geometric_house_position_at_ut1(
+    ut1, math.radians(97), math.radians(5), system=taiyin.HouseSystem.placidus,
+)
+print(placement.houseNumber, placement.continuousHousePosition)
+```
+
+Use `geometric_house_position_at_tt()` for TT, or
+`house_position_from_ecliptic()` with explicit ARMC, observer latitude,
+and true obliquity. The geometric methods support Placidus, Koch,
+Regiomontanus, Campanus, Alcabitius, Polich/Page, Meridian, and Morinus
+(which uses longitude only). Koch is strict by default;
+`allow_koch_approx=True` allows a limiting-arc solution where defined.
+`ResultFlag.kochApprox` is set only if that approximation was actually used.
 
 The API returns radians and numerical house cusps. Sign formatting, aspect
 interpretation, chart glyphs, and UI are intentionally left to the Python

@@ -25,6 +25,9 @@ class Ayanamsha(AyanamshaModel, Enum):
     krishnamurti = 5
     galacticCenter0Sagittarius = 17
     trueChitra = 27
+    trueRevati = 28
+    truePushya = 29
+    trueMula = 35
 
     @property
     def id(self):
@@ -67,6 +70,10 @@ class HouseSystem(HouseSystemModel, Enum):
     alcabitius = 7
     polichPage = 8
     morinus = 9
+    equalMc = 10
+    vehlow = 11
+    sripati = 12
+    meridian = 13
 
     @property
     def id(self):
@@ -470,14 +477,83 @@ class AstrologyApi:
         return self._context._operation_result(_houses(self._context._call_native_operation(
             "Astrology.houses_at_tt", "houses_at_tt", tt, _model_id(system))))
 
+    def sidereal_houses_at_ut1(
+        self, ut1, *, system: HouseSystemModel = HouseSystem.porphyry,
+        ayanamsha: AyanamshaModel = Ayanamsha.faganBradley,
+        precession_policy=SiderealPrecessionPolicy.compensateToReference,
+    ):
+        """Calculate traditional sidereal cusps using the context observer.
+
+        Cusp and chart longitudes are sidereal; ARMC stays equatorial.
+        """
+        return self._sidereal_houses(
+            "sidereal_houses_at_ut1", ut1, system, ayanamsha, precession_policy)
+
+    def sidereal_houses_at_tt(
+        self, tt, *, system: HouseSystemModel = HouseSystem.porphyry,
+        ayanamsha: AyanamshaModel = Ayanamsha.faganBradley,
+        precession_policy=SiderealPrecessionPolicy.compensateToReference,
+    ):
+        """Calculate traditional sidereal cusps at TT using the context's Delta-T."""
+        return self._sidereal_houses(
+            "sidereal_houses_at_tt", tt, system, ayanamsha, precession_policy)
+
+    def _sidereal_houses(self, method, coordinate, system, ayanamsha, policy):
+        return self._context._operation_result(_houses(self._context._call_native_operation(
+            "Astrology." + method, method, coordinate, _model_id(system),
+            _model_id(ayanamsha), policy.mask)))
+
     def house_position_of(self, houses, ecliptic_longitude_radians):
+        """Interpolate a longitude between cusps in the same zodiac."""
         self._context._ensure_open()
         _finite(ecliptic_longitude_radians, "ecliptic_longitude_radians")
         value = self._context._call_native_operation("Astrology.house_position_of", "house_position_of",
             {"cusp_longitudes_radians": houses.cuspLongitudesRadians}, ecliptic_longitude_radians)
-        return self._context._operation_result(
-            HousePosition(value["house_number"], value["fraction"], value["continuous_house_position"])
-        )
+        return self._context._operation_result(_house_position(value))
+
+    def house_position_from_ecliptic(
+        self, *, armc_radians, observer_latitude_radians, true_obliquity_radians,
+        ecliptic_longitude_radians, ecliptic_latitude_radians,
+        system: HouseSystemModel, allow_koch_approx: bool = False,
+    ):
+        """Calculate geometric placement from explicit geometry, all in radians.
+
+        Use true tropical ecliptic coordinates of date, not sidereal longitudes.
+        """
+        self._context._ensure_open()
+        _finite(armc_radians, "armc_radians")
+        _finite(observer_latitude_radians, "observer_latitude_radians")
+        _finite(true_obliquity_radians, "true_obliquity_radians")
+        return self._geometric_house_position(
+            "house_position_from_ecliptic",
+            (armc_radians, observer_latitude_radians, true_obliquity_radians),
+            ecliptic_longitude_radians, ecliptic_latitude_radians, system, allow_koch_approx)
+
+    def geometric_house_position_at_ut1(
+        self, ut1, ecliptic_longitude_radians, ecliptic_latitude_radians, *,
+        system: HouseSystemModel, allow_koch_approx: bool = False,
+    ):
+        """Place a true tropical ecliptic direction using the context observer at UT1."""
+        return self._geometric_house_position(
+            "geometric_house_position_at_ut1", (ut1,), ecliptic_longitude_radians,
+            ecliptic_latitude_radians, system, allow_koch_approx)
+
+    def geometric_house_position_at_tt(
+        self, tt, ecliptic_longitude_radians, ecliptic_latitude_radians, *,
+        system: HouseSystemModel, allow_koch_approx: bool = False,
+    ):
+        """Place a true tropical ecliptic direction using the context observer at TT."""
+        return self._geometric_house_position(
+            "geometric_house_position_at_tt", (tt,), ecliptic_longitude_radians,
+            ecliptic_latitude_radians, system, allow_koch_approx)
+
+    def _geometric_house_position(self, method, geometry, longitude, latitude, system, allow_koch_approx):
+        self._context._ensure_open()
+        _finite(longitude, "ecliptic_longitude_radians")
+        _finite(latitude, "ecliptic_latitude_radians")
+        return self._context._operation_result(_house_position(self._context._call_native_operation(
+            "Astrology." + method, method, *geometry, longitude, latitude,
+            _model_id(system), allow_koch_approx)))
 
     def has_ayanamsha_model(self, ayanamsha):
         self._context._ensure_open()
@@ -604,3 +680,7 @@ def _houses(value):
         value["vertex_rate_radians_per_day"], value["east_point_rate_radians_per_day"],
         HouseResultFlag.from_mask(value["flags"]), tuple(value["cusp_longitudes_radians"]),
         tuple(value["cusp_longitude_rates_radians_per_day"]))
+
+
+def _house_position(value):
+    return HousePosition(value["house_number"], value["fraction"], value["continuous_house_position"])
