@@ -10,8 +10,10 @@
   changing the default, and register custom mean offsets at a reference TT
   epoch without a Python callback.
 - Pin all three Python packages to C++ `v1.3.0` and refresh the bundled DE442
-  OPM2 data. The wrapper license is unchanged; the core's terms and notices
-  are included separately.
+  OPM2 data.
+- License the original bindings and documentation in all three Python packages
+  under Apache-2.0. Preserve the separate native and third-party license terms
+  and attribution.
 
 ## 1.1.0
 

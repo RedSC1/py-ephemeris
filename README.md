@@ -395,3 +395,9 @@ only creates a structured `LunarDate`. Month existence and the actual 29/30-day
 limit remain native Chinese-calendar responsibilities. Invalid names, absent
 leap months, and days outside the selected month's length raise `ValueError`;
 ephemeris coverage and runtime failures remain runtime errors.
+
+## License
+
+The original Python bindings and documentation are licensed under
+[Apache-2.0](LICENSE). Bundled native components, third-party material, and data
+retain their own license terms and attribution; see [NOTICE](NOTICE).

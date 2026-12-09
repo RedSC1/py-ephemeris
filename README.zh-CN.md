@@ -252,3 +252,8 @@ llvm-mingw Clang/LLD 工具链。MSVC 保留在核心仓库 CI 中做兼容性�
 
 对于短命令行脚本，Python 的对象回收已足够；长时间运行的应用可以显式调用
 `close()`，或使用 context manager。
+
+## 许可证
+
+本项目自有的 Python 绑定代码和文档采用 [Apache-2.0](LICENSE)。
+随包的 C++ 内核、第三方素材和数据保留各自的原始条款及署名，见 [NOTICE](NOTICE)。

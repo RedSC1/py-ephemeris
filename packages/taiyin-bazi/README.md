@@ -101,3 +101,9 @@ None for custom rules.
 不承诺 Python 线程并行加速；不要把闭包中的可变状态当成自动线程安全。
 目录和上下文支持 `close()` / `with`。回调反向引用上下文或持有上下文的对象
 时，必须显式关闭以解除 native 引用环；关闭当前对象不影响其他已有快照。
+
+## License
+
+The original Python bindings and documentation are licensed under
+[Apache-2.0](LICENSE). Bundled native components, third-party material, and data
+retain their own license terms and attribution; see [NOTICE](NOTICE).
