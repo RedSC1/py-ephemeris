@@ -51,16 +51,37 @@ Chinese lunar date (April 9 in China): 2024-03-01
 
 ### Data and accuracy at a glance
 
-- **In the wheel:** roughly 1550–2650 DE442-derived OPM2 data for the major
-  bodies, selected asteroid data, a 2,057-star lite catalogue, and selected
-  planet-centre corrections. DE441 and original BSP/SPK kernels are optional
-  external data.
-- **Measured on this branch:** dense sampling of the refreshed bundle against
-  the original DE442 found maximum geometric direction differences of
-  **0.368 mas geocentric** and **0.258 mas heliocentric**. That is compression
-  error, not the absolute accuracy of a final position or eclipse time.
-  See the [C++ validation report](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation)
-  and the [Python accuracy and performance notes](docs/accuracy-and-performance.md).
+| Planetary source | Major-body coverage | How to get it | Measured angular error |
+| --- | --- | --- | --- |
+| [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
+| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled; figures refer to this branch’s refreshed data | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000258″** heliocentric |
+| [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.003545″** geocentric |
+| Original JPL BSP/SPK | Depends on the kernel | Supply a kernel | Evaluated directly; no OPM2 compression step |
+
+These are geometric direction metrics, not accuracy bounds for final
+apparent positions or eclipse times. The semi-analytical row reports RMS on a
+modern grid; the OPM2 rows report sampled maxima over their product ranges.
+They are not a same-grid benchmark. See the [accuracy notes](docs/accuracy-and-performance.md)
+for body-specific and long-range results.
+
+### Built-in houses and fixed stars
+
+- **House cusps:** Release 1.1.0 includes Whole Sign, Equal, Porphyry,
+  Placidus, Koch, Regiomontanus, Campanus, Alcabitius, Polich/Page, and Morinus.
+  This branch adds Equal MC, Vehlow, Sripati, and Meridian (**14 total**).
+- **Astrology on this branch:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#sidereal-house-cusps)
+  and **nine built-in ayanamshas**, including Lahiri, Fagan/Bradley, True Chitra,
+  True Revati, True Pushya, and True Mula.
+  [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#geometric-house-placement)
+  is available for **eight** systems, separately from longitude-only placement.
+  Morinus uses its equatorial grid without the target’s ecliptic latitude.
+- **[Lite fixed-star catalog](docs/guides/fixed-stars.md):** **2,057 entries, 12,242 aliases**, about
+  **0.56 MB**. Loaded automatically. It includes every HIP star used
+  in Stellarium’s Chinese and twelve Western zodiac line figures, with names
+  such as `角宿一` and `织女一`.
+
+The wheel also includes selected asteroid files and Saturn/Uranus
+center-of-body corrections.
 
 The quick start works with PyPI 1.1.0. This branch's C++ 1.3.0 upgrade, refreshed
 DE442 data, and new astrology APIs are not published on PyPI yet. See the

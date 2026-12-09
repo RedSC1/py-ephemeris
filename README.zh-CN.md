@@ -48,13 +48,31 @@ print(f"农历（北京时间 4 月 9 日）： {lunar_date}")
 
 ### 随包数据与精度
 
-- **wheel 随包带什么：** 约 1550–2650 年的 DE442 衍生主要天体 OPM2、
-  部分小行星数据、2,057 颗恒星的 lite 星表和部分行星形心修正。
-  DE441 和原始 BSP/SPK 需另行提供。
-- **本分支实测：** 新版 DE442 数据对照原始 DE442 密集采样，几何方向的
-  最大压缩误差是地心 **0.368 mas**、日心 **0.258 mas**。这不是最终位置或
-  日食时间的绝对误差。见 [C++ 验证报告](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证)
-  和 [Python 精度与性能说明](docs_cn/accuracy-and-performance.md)。
+| 主星数据路线 | 大致覆盖 | 怎么用 | 实测方向误差 |
+| --- | --- | --- | --- |
+| [内置半解析模型](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/semi_analytic_ephemeris.md) | 天文年 −6000 至 +10000 | 没有更高优先级的可用星历时回退，无需下载 | 1600–2200 年对照 DE441：水星至海王星日心 **0.0132–0.0364″ RMS**，月球地心 **0.129″ RMS** |
+| [DE442 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证) | 约 1550–2650 年 | wheel 自带；数字针对本分支更新的数据 | 相对原始 DE442，采样最大误差：地心 **0.000368″**、日心 **0.000258″** |
+| [全量 DE441 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1) | 约公元前 13,200 年至公元 17,191 年 | 单独下载 | [地心采样最大误差](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#相对-de441-的全量精度验证) **0.003545″**，相对原始 DE441 |
+| 原始 JPL BSP/SPK | 以具体文件为准 | 自行加载 | 直接求值，不经过 OPM2 压缩 |
+
+这里比较的是几何方向误差。半解析列的是现代区间的均方根误差（RMS），
+压缩星历列的是各自覆盖区间内的采样最大值，并非同一批历元的对拍，也不是
+视位置或日食时刻的误差上限。各天体和远古区间见[精度与性能说明](docs_cn/accuracy-and-performance.md)。
+
+### 主包自带的宫制和恒星表
+
+- **宫头：** 1.1.0 支持整宫、等宫、Porphyry、Placidus、Koch、Regiomontanus、
+  Campanus、Alcabitius、Polich/Page 和 Morinus。本分支再加 Equal MC、Vehlow、
+  Sripati 和 Meridian，合计 **14 种**。
+- **恒星黄道与落宫：** 本分支支持恒星黄道宫头，还有 **8 种宫制可以按各自的几何定义落宫**，
+  不只是看星体黄经落在两个宫头之间。Morinus 走赤道网格，不用目标的黄纬。
+  内置 **9 套 ayanamsha**，含 Lahiri、Fagan/Bradley、True Chitra、True Revati、
+  True Pushya、True Mula。详见[宫制和恒星黄道指南](docs_cn/astrology-and-houses.md)。
+- **[Lite 恒星表](docs_cn/fixed-stars.md)：** 自动加载，约 **0.56 MB**，含 **2,057 条记录、
+  12,242 个别名**。收录 Stellarium 中国星官连线和西方黄道十二星座连线用到的全部 HIP 恒星，
+  可以直接查「角宿一」「织女一」等传统星名。
+
+wheel 还带部分小行星 OPM2 数据以及土星、天王星形心修正。
 
 快速开始的例子适用于 PyPI 上的 1.1.0。本分支升级的 1.3.0 内核、更新的
 DE442 数据和新增占星接口尚未发布。见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
