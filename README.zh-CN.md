@@ -3,61 +3,66 @@
 [English README](README.md) · [功能指南](docs_cn/index.md) · [API Reference（English）](docs/api.md) ·
 [精度与性能](docs_cn/accuracy-and-performance.md)
 
-用一套 Python API 算行星位置、查日月食、做农历和公历互转。安装
-`py-ephemeris`，然后 `import taiyin`。包内带
-[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) C++ 内核、
-DE442 主星数据、部分小行星数据和精简星表，起步不用另找 DLL 或下载星历。
-
-```bash
-python -m pip install py-ephemeris
-```
-
-- **做观测工具：** 查恒星位置、算站心坐标、日出日落、晨昏、月相和日月食。
-- **做历法和排盘：** 查农历、节气、干支和占星宫位；八字、紫微斗数分别按需安装
-  [`py-ephemeris-bazi`](packages/taiyin-bazi/) 和
-  [`py-ephemeris-ziwei`](packages/taiyin-ziwei/)。
-- **需要控制口径时：** 可传分段儒略日、显式选择改正模型、读取每次调用的结果标志，
-  也可以加入自己的 JPL BSP/SPK 数据和自定义模型。
-
-**精度有实测。** 本开发分支更新了 DE442 数据。对照原始 JPL 星历密集采样，
-[C++ 发布验证](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证)
-的几何方向最大差为地心 **0.368 mas**、日心 **0.258 mas**。这是压缩还原误差，
-不是绝对天体测量精度。已发布 Python 包的实测见[精度与性能](docs_cn/accuracy-and-performance.md)。
-
-**发布状态：** PyPI 的 1.1.0 已支持原生八字反查；本分支的 1.3.0 内核、新数据和新增
-占星接口还未发到 PyPI。见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
+用一个 Python 包算行星位置、查日月食，还能查中国农历和干支。安装
+`py-ephemeris` 后直接 `import taiyin`：wheel 内带
+[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) C++ 内核和
+JPL DE442 衍生主星数据，**首次运行不用另外下载星历，也不用找 DLL**。
 
 ## 快速开始
 
-### 星体位置
+```sh
+python -m pip install py-ephemeris
+```
+
+找出 2024 年的第一次日食，再查食甚对应的中国农历。食甚按 UT1 是 4 月 8 日，
+但北京时间已经是 4 月 9 日。
 
 ```python
 import taiyin
-
 eph = taiyin.Ephemeris()
 ctx = eph.create_context()
-instant_ut1 = taiyin.JulianDate.from_double(2460409.25)
-
-mars, mars_flags = ctx.position.at_ut1(
-    taiyin.Body.mars,
-    instant_ut1,
-    flags=(taiyin.PositionFlag.radians,),
-)
-state, state_flags = ctx.position.state_at_ut1(taiyin.Body.mars, instant_ut1)
-
-print("火星黄经、黄纬和距离：", mars)
-print("火星笛卡尔位置（AU）：", state.position_au)
+start = taiyin.JulianDate.from_double(2460310.5)  # 2024 年 1 月 1 日 00:00 UT1
+mars, _ = ctx.position.at_ut1(taiyin.Body.mars, start)
+eclipse, _ = ctx.eclipses.next_solar_at_ut1(start)
+lunar, _ = ctx.chinese_calendar.from_solar(taiyin.SolarDate(2024, 4, 9))
+print(f"火星黄经： {mars[0]:.2f}°")
+print(f"下一次日食食甚：JD(UT1) {eclipse.maximum.to_double():.3f}")
+lunar_date = f"{lunar.year}-{lunar.month:02d}-{lunar.day:02d}"
+print(f"农历（北京时间 4 月 9 日）： {lunar_date}")
 ```
 
-`Ephemeris()` 会自动加载 wheel 随附的 DE442 衍生数据。位置服务同时支持
-TT、TDB、UTC、批量计算、速度和加速度。
+```text
+火星黄经： 267.31°
+下一次日食食甚：JD(UT1) 2460409.262
+农历（北京时间 4 月 9 日）： 2024-03-01
+```
 
-### Windows 编译器策略
+### 接下来能做什么
 
-发布的 `win_amd64` wheel 使用 MinGW-w64 GCC 构建；它是 Taiyin C++ 核心在
-Windows x64 上推荐的发布工具链。`win_arm64` wheel 使用原生 ARM64 的
-llvm-mingw Clang/LLD 工具链。MSVC 保留在核心仓库 CI 中做兼容性验证，属于尽力
-支持，不作为 Windows wheel 发布的阻塞条件。
+- **做观测工具：** 算[星体与观测者位置](docs_cn/positions-and-observers.md)，
+  查恒星、日出日落、晨昏、月相，以及日月食的全球或地方情况。
+- **做历法和排盘：** 主包支持农历、节气、干支、宫头和恒星黄道位置。
+  [八字](packages/taiyin-bazi/)和[紫微斗数](packages/taiyin-ziwei/)按需另装。
+- **自己选数据：** 可以[加载原始 JPL BSP/SPK 或 OPM2 文件](docs_cn/data.md)，
+  也可以显式选择时间尺度、改正模型并读取每次调用的结果标志。
+
+### 随包数据与精度
+
+- **wheel 随包带什么：** 约 1550–2650 年的 DE442 衍生主要天体 OPM2、
+  部分小行星数据、2,057 颗恒星的 lite 星表和部分行星形心修正。
+  DE441 和原始 BSP/SPK 需另行提供。
+- **本分支实测：** 新版 DE442 数据对照原始 DE442 密集采样，几何方向的
+  最大压缩误差是地心 **0.368 mas**、日心 **0.258 mas**。这不是最终位置或
+  日食时间的绝对误差。见 [C++ 验证报告](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证)
+  和 [Python 精度与性能说明](docs_cn/accuracy-and-performance.md)。
+
+快速开始的例子适用于 PyPI 上的 1.1.0。本分支升级的 1.3.0 内核、更新的
+DE442 数据和新增占星接口尚未发布。见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
+
+## 更多例子
+
+下面的片段沿用快速开始的 `eph` 和 `ctx`。长期运行的应用建议用 context
+manager 或显式关闭 context。
 
 新建 context 默认开启光行时、年周光行差和仅太阳的引力偏折；
 `PositionFlag.speed` 可与这些改正同时使用。单次计算可用
@@ -213,6 +218,13 @@ DE441 不在当前 Python wheel 内；可通过 `data_root` 或 `source_paths` �
 外部 DE441、BSP/SPK、卫星或小天体文件。
 
 完整说明见 [数据包与外部数据指南](docs_cn/data.md)。
+
+### Windows 编译器策略
+
+发布的 `win_amd64` wheel 使用 MinGW-w64 GCC 构建；它是 Taiyin C++ 核心在
+Windows x64 上推荐的发布工具链。`win_arm64` wheel 使用原生 ARM64 的
+llvm-mingw Clang/LLD 工具链。MSVC 保留在核心仓库 CI 中做兼容性验证，属于尽力
+支持，不作为 Windows wheel 发布的阻塞条件。
 
 ## 文档
 

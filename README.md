@@ -2,70 +2,75 @@
 
 [中文 README](README.zh-CN.md) · [Guides and API](docs/index.md) · [PyPI](https://pypi.org/project/py-ephemeris/)
 
-Calculate a planet's position, find an eclipse, or convert a date to the
-Chinese lunar calendar with one Python package. Install `py-ephemeris` and
-`import taiyin`. The wheel supplies the native
-[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) engine, DE442
-major-body data, selected asteroids, and a compact star catalogue. No separate
-DLL or ephemeris download is needed to get started.
-
-```bash
-python -m pip install py-ephemeris
-```
-
-- **Observing and planning:** fixed stars, topocentric coordinates, rise/set
-  and twilight, lunar phases, and local or global eclipse circumstances.
-- **Calendar and charts:** Chinese lunar dates, solar terms and Ganzhi;
-  tropical and sidereal astrology. Install [BaZi](packages/taiyin-bazi/)
-  or [Ziwei Doushu](packages/taiyin-ziwei/) only when you need them.
-- **Control the calculation:** use split Julian dates, explicit corrections,
-  per-call result flags, or your own JPL BSP/SPK files and custom models.
-
-**Measured accuracy.** The refreshed DE442 bundle on this development branch
-had a sampled maximum geometric direction error of **0.368 mas** from Earth
-and **0.258 mas** from the Sun against the original JPL kernel in the
-[C++ release validation](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation).
-These are compression errors, not absolute accuracy guarantees. See the
-[Python measurements](docs/accuracy-and-performance.md) for the published
-bundle and performance benchmarks.
-
-**Release status.** PyPI 1.1.0 includes native BaZi reverse lookup. The
-1.3.0 core, refreshed bundle, and expanded astrology APIs below are
-[unreleased](CHANGELOG.md) in Python; see [compatibility](docs/api.md#compatibility-policy).
+Planetary positions, eclipse searches, and the Chinese lunar calendar in one
+Python package. Install `py-ephemeris` and `import taiyin`: the wheel comes
+with the native [Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris)
+engine and JPL DE442-derived planetary data. **No first-run download or
+separate DLL setup.**
 
 ## Quick start
 
-### Planetary positions
+```sh
+python -m pip install py-ephemeris
+```
+
+Find the first solar eclipse of 2024, then look up the Chinese lunar date.
+Greatest eclipse occurred on April 8 in UT1, already April 9 in China.
 
 ```python
 import taiyin
-
 eph = taiyin.Ephemeris()
 ctx = eph.create_context()
-instant_ut1 = taiyin.JulianDate.from_double(2460409.25)
-
-mars, mars_flags = ctx.position.at_ut1(
-    taiyin.Body.mars,
-    instant_ut1,
-    flags=(taiyin.PositionFlag.radians,),
-)
-state, state_flags = ctx.position.state_at_ut1(taiyin.Body.mars, instant_ut1)
-
-print("Mars longitude/latitude/distance:", mars)
-print("Mars Cartesian position (AU):", state.position_au)
+start = taiyin.JulianDate.from_double(2460310.5)  # 2024-01-01, 00:00 UT1
+mars, _ = ctx.position.at_ut1(taiyin.Body.mars, start)
+eclipse, _ = ctx.eclipses.next_solar_at_ut1(start)
+lunar, _ = ctx.chinese_calendar.from_solar(taiyin.SolarDate(2024, 4, 9))
+print(f"Mars longitude: {mars[0]:.2f}°")
+print(f"Next solar eclipse: JD(UT1) {eclipse.maximum.to_double():.3f}")
+lunar_date = f"{lunar.year}-{lunar.month:02d}-{lunar.day:02d}"
+print(f"Chinese lunar date (April 9 in China): {lunar_date}")
 ```
 
-`Ephemeris()` finds the DE442-derived data bundled with the wheel automatically.
-The same position service also provides TT, TDB, UTC, batch, velocity, and
-acceleration forms.
+```text
+Mars longitude: 267.31°
+Next solar eclipse: JD(UT1) 2460409.262
+Chinese lunar date (April 9 in China): 2024-03-01
+```
 
-### Windows compiler policy
+### Where to go next
 
-Published `win_amd64` wheels are built with MinGW-w64 GCC, the recommended
-Windows x64 release toolchain for the Taiyin C++ core. `win_arm64` wheels use
-the native ARM64 llvm-mingw Clang/LLD toolchain. MSVC is kept in the core CI as
-a compatibility target and is supported on a best-effort basis; it does not
-decide whether a Windows wheel is released.
+- **Plan observations:** [positions and observers](docs/guides/positions-and-observers.md),
+  fixed stars, rise/set, twilight, and [local or global eclipses](docs/examples/eclipse_and_visibility.md).
+- **Build calendars or charts:** Chinese lunar dates, solar terms, Ganzhi,
+  house cusps, and sidereal positions in the core package. Add
+  [BaZi](packages/taiyin-bazi/) or [Ziwei Doushu](packages/taiyin-ziwei/) only
+  if you need them.
+- **Choose your own data:** load [original JPL BSP/SPK kernels or OPM2 files](docs/bundled-data.md)
+  and use explicit time scales and per-call flags when you need control over
+  the calculation.
+
+### Data and accuracy at a glance
+
+- **In the wheel:** roughly 1550–2650 DE442-derived OPM2 data for the major
+  bodies, selected asteroid data, a 2,057-star lite catalogue, and selected
+  planet-centre corrections. DE441 and original BSP/SPK kernels are optional
+  external data.
+- **Measured on this branch:** dense sampling of the refreshed bundle against
+  the original DE442 found maximum geometric direction differences of
+  **0.368 mas geocentric** and **0.258 mas heliocentric**. That is compression
+  error, not the absolute accuracy of a final position or eclipse time.
+  See the [C++ validation report](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation)
+  and the [Python accuracy and performance notes](docs/accuracy-and-performance.md).
+
+The quick start works with PyPI 1.1.0. This branch's C++ 1.3.0 upgrade, refreshed
+DE442 data, and new astrology APIs are not published on PyPI yet. See the
+[changelog](CHANGELOG.md) and [compatibility policy](docs/api.md#compatibility-policy).
+
+## More examples
+
+The snippets below continue from the quick start's `eph` and `ctx`.
+For long-lived applications, use a context manager or close the context
+explicitly.
 
 New contexts enable light-time, annual aberration, and Sun-only gravitational
 deflection by default. `PositionFlag.speed` works with those corrections; use
@@ -305,7 +310,7 @@ are available for [BaZi](docs/examples/bazi_extension.md) and
 
 Source builds prefer a Taiyin C++ checkout next to this repository. If that
 checkout is absent—as it normally is when building from an sdist—CMake fetches
-the public `v1.0.0` source archive and verifies its pinned SHA-256
+the public `v1.3.0` source archive and verifies its pinned SHA-256
 before compiling it into the extension. Set `TAIYIN_SOURCE_DIR` explicitly to
 develop against another local C++ checkout.
 
@@ -338,6 +343,14 @@ files or directories through `source_paths=[...]`. The source-tree test suite
 may deliberately select a DE441 fixture to keep fixed numeric oracles
 independent of the default package's route priority; those test data are not
 part of the Python wheel.
+
+### Windows compiler policy
+
+Published `win_amd64` wheels are built with MinGW-w64 GCC, the recommended
+Windows x64 release toolchain for the Taiyin C++ core. `win_arm64` wheels use
+the native ARM64 llvm-mingw Clang/LLD toolchain. MSVC is kept in the core CI as
+a compatibility target and is supported on a best-effort basis; it does not
+decide whether a Windows wheel is released.
 
 ## Chinese lunar month strings
 
