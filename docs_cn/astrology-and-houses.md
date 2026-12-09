@@ -78,5 +78,8 @@ Morinus（只用黄经）。Koch 默认严格求解；显式传 `allow_koch_appr
 `ResultFlag.kochApprox`。
 
 API 返回数值弧度和宫头。星座文字、相位解释、盘面符号和 UI 应由 Python 调用层实现。
-也可以在 `Ephemeris` 上注册 Python 回调实现自定义 ayanamsha 或分宫制；细节见
-[英文 API Reference](../docs/api.md)。
+如果只需在指定 TT 历元定义一个平均偏移，可以调用
+`eph.register_reference_epoch_ayanamsha_model(10042, reference_tt, math.radians(23.75))`。
+偏移量是回归黄经减恒星黄经，单位弧度。计算时传注册句柄的 `model`，用完关闭句柄。
+这种注册不需要 Python 回调；其他自定义 ayanamsha 和分宫制仍可使用回调。
+细节见[英文 API Reference](../docs/api.md)。

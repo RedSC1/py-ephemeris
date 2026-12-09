@@ -1,8 +1,10 @@
 taiyin-ephemeris
 Copyright 2026 RedSC1.
 
-Taiyin's original source code and documentation are licensed under the Mozilla
-Public License, Version 2.0. See LICENSE for the complete license text.
+This Python binding's original source code and documentation are licensed
+under the Mozilla Public License, Version 2.0. See LICENSE. The bundled Taiyin
+C++ core has its own license and notices under `taiyin/licenses/taiyin-core`
+in the installed package.
 
 This NOTICE gratefully records the third-party software, models, data, and
 references that helped make Taiyin possible. Their original licenses and terms

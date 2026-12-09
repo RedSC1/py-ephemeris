@@ -440,6 +440,21 @@ class Ephemeris(_native._EphemerisRuntime):
         )
         return CustomAyanamshaRegistration(native, model)
 
+    def register_reference_epoch_ayanamsha_model(
+        self, model_id, reference_tt, mean_offset_radians
+    ):
+        """Register a copied TT epoch and mean offset without a callback.
+
+        The offset is tropical minus sidereal longitude in radians. Away from
+        the epoch, the calculation context supplies the precession model.
+        Register and close models outside concurrent calculations.
+        """
+        model = CustomAyanamshaModel(model_id)
+        native = _native.register_reference_epoch_ayanamsha(
+            model.id, reference_tt, mean_offset_radians
+        )
+        return CustomAyanamshaRegistration(native, model)
+
     def register_custom_house_system_model(self, model_id, evaluator, *, fallback=None):
         model = CustomHouseSystemModel(model_id)
         fallback_id = -1 if fallback is None else getattr(fallback, "id", fallback)

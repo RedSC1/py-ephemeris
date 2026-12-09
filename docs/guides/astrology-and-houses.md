@@ -85,5 +85,9 @@ Regiomontanus, Campanus, Alcabitius, Polich/Page, Meridian, and Morinus
 
 The API returns radians and numerical house cusps. Sign formatting, aspect
 interpretation, chart glyphs, and UI are intentionally left to the Python
-caller. Custom ayanamsha and house models can be registered on `Ephemeris`
-with Python callbacks; see the [API reference](../api.md).
+caller. For a fixed mean offset at a TT reference epoch, use
+`eph.register_reference_epoch_ayanamsha_model(10042, reference_tt, math.radians(23.75))`.
+Use the returned handle's `model` in astrology calls and close the handle
+when finished. The offset is tropical minus sidereal longitude. This form
+does not call Python while calculating. For other conventions, register an
+ayanamsha or house callback; see the [API reference](../api.md).

@@ -7,7 +7,11 @@
 - Keep longitude-only placement unchanged. An explicitly enabled Koch
   approximation reports `ResultFlag.kochApprox` on the call that used it.
 - Add opt-in True Revati, True Pushya, and True Mula ayanamsha presets without
-  changing the default. Pin all three Python packages to C++ `v1.2.0`.
+  changing the default, and register custom mean offsets at a reference TT
+  epoch without a Python callback.
+- Pin all three Python packages to C++ `v1.3.0` and refresh the bundled DE442
+  OPM2 data. The wrapper license is unchanged; the core's terms and notices
+  are included separately.
 
 ## 1.1.0
 

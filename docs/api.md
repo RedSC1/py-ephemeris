@@ -60,6 +60,7 @@ Useful runtime methods and properties:
 | `load_lunar_limb_model(path)` | Load an optional TLL1 lunar-limb model. |
 | `register_custom_target(...)` | Register a Python-backed native target callback. |
 | `register_custom_ayanamsha_model(...)` | Register a Python ayanamsha callback. |
+| `register_reference_epoch_ayanamsha_model(...)` | Register a mean offset at a TT epoch without a callback. |
 | `register_custom_house_system_model(...)` | Register a Python house-system callback. |
 
 Call `close()` on a context when deterministic cleanup is needed. Contexts also

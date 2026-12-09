@@ -233,7 +233,7 @@ class CustomHouseSystemRequest:
 
 
 class CustomAyanamshaRegistration:
-    """Owns a process-wide callback registration and its custom model."""
+    """Owns a process-wide custom ayanamsha registration."""
 
     def __init__(self, native, model):
         self._native = native

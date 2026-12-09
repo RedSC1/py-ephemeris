@@ -25,6 +25,32 @@ def ctx():
         yield context
 
 
+def test_reference_epoch_registration_and_stale_handle():
+    eph = taiyin.Ephemeris()
+    tt = taiyin.JulianDate.from_double(2460311.25)
+    anchor = eph.register_reference_epoch_ayanamsha_model(10042, tt, 0.3)
+    zero = eph.register_reference_epoch_ayanamsha_model(10043, tt, 0.0)
+    with eph.create_context() as context:
+        api = context.astrology
+        value, flags = api.ayanamsha_at_tt(tt, ayanamsha=anchor.model)
+        base, _ = api.ayanamsha_at_tt(tt, ayanamsha=zero.model)
+        assert math.remainder(value - base, math.tau) == pytest.approx(0.3, abs=1e-12)
+        assert flags == taiyin.ResultFlag.none
+        with pytest.raises(ValueError, match="already registered"):
+            eph.register_custom_ayanamsha_model(10042, lambda _: 0.8)
+
+        eph.clear_custom_ayanamsha_models()
+        assert anchor.is_closed and zero.is_closed
+        replacement = eph.register_reference_epoch_ayanamsha_model(10042, tt, 0.5)
+        try:
+            anchor.close()
+            current, _ = api.ayanamsha_at_tt(tt, ayanamsha=replacement.model)
+            assert math.remainder(current - base, math.tau) == pytest.approx(0.5, abs=1e-12)
+        finally:
+            replacement.close()
+        assert not api.has_ayanamsha_model(replacement.model)
+
+
 def test_ayanamsha_and_sidereal_position_and_coordinates(ctx):
     tt = taiyin.JulianDate.from_double(2460311.0)
     assert ctx.astrology.has_ayanamsha_model(taiyin.Ayanamsha.lahiri)

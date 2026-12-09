@@ -3,33 +3,29 @@
 [English README](README.md) · [功能指南](docs_cn/index.md) · [API Reference（English）](docs/api.md) ·
 [精度与性能](docs_cn/accuracy-and-performance.md)
 
-`py-ephemeris` 是 [Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris)
-C++ 天文历算内核的 Python 绑定。
-
-**精度：** 随包 DE442 衍生 OPM2 相对源星历的典型压缩还原差约为 **0.001 角秒**。
-通过公开 Python API 对比的 1,280 个样本中，地心几何方向差的 RMS 为
-**0.0001924″**，采样最大值为 **0.0014786″**。这是相对源星历的还原指标；最终
-视位置、站心位置和事件时刻还受所选模型影响。详见[精度与验证](docs_cn/accuracy-and-performance.md)。
-
-本仓库是 monorepo：根目录发布基础包 `py-ephemeris`，
-[`packages/taiyin-bazi`](packages/taiyin-bazi/) 与
-[`packages/taiyin-ziwei`](packages/taiyin-ziwei/) 分别发布八字、紫微斗数扩展。
-它们共享同一份源码与 Git 历史，但用户按需分别安装。
-
-- PyPI 包名：`py-ephemeris`
-- Python 导入名：`taiyin`
-- 八字扩展包：`py-ephemeris-bazi`，导入名为 `taiyin_bazi`
-- 紫微斗数扩展包：`py-ephemeris-ziwei`，导入名为 `taiyin_ziwei`
+用一套 Python API 算行星位置、查日月食、做农历和公历互转。安装
+`py-ephemeris`，然后 `import taiyin`。包内带
+[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) C++ 内核、
+DE442 主星数据、部分小行星数据和精简星表，起步不用另找 DLL 或下载星历。
 
 ```bash
 python -m pip install py-ephemeris
 ```
 
-**1.1.0** 新增原生八字反查并更新核心边界处理，延续 1.0.0 确立的稳定性策略。
-兼容的 1.x 版本保留公开 Python API 的调用签名、
-结果形状、异常类型和 context 所有权约定。数值修复及模型、数据更新仍可能改变计算
-结果。详见[兼容性说明](docs_cn/index.md#兼容性说明)。
-用户不需要手动寻找或加载 Taiyin DLL。
+- **做观测工具：** 查恒星位置、算站心坐标、日出日落、晨昏、月相和日月食。
+- **做历法和排盘：** 查农历、节气、干支和占星宫位；八字、紫微斗数分别按需安装
+  [`py-ephemeris-bazi`](packages/taiyin-bazi/) 和
+  [`py-ephemeris-ziwei`](packages/taiyin-ziwei/)。
+- **需要控制口径时：** 可传分段儒略日、显式选择改正模型、读取每次调用的结果标志，
+  也可以加入自己的 JPL BSP/SPK 数据和自定义模型。
+
+**精度有实测。** 本开发分支更新了 DE442 数据。对照原始 JPL 星历密集采样，
+[C++ 发布验证](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证)
+的几何方向最大差为地心 **0.368 mas**、日心 **0.258 mas**。这是压缩还原误差，
+不是绝对天体测量精度。已发布 Python 包的实测见[精度与性能](docs_cn/accuracy-and-performance.md)。
+
+**发布状态：** PyPI 的 1.1.0 已支持原生八字反查；本分支的 1.3.0 内核、新数据和新增
+占星接口还未发到 PyPI。见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
 
 ## 快速开始
 

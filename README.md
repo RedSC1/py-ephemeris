@@ -1,45 +1,37 @@
 # py-ephemeris ("Taiyin")
 
-Python bindings for [Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris),
-the C++ core library.
+[中文 README](README.zh-CN.md) · [Guides and API](docs/index.md) · [PyPI](https://pypi.org/project/py-ephemeris/)
 
-**Accuracy:** bundled DE442-derived OPM2 data have a typical reconstruction
-difference of about **0.001 arcsec** from the source ephemeris. A 1,280-sample
-comparison through the public Python API measured **0.0001924″ RMS** and
-**0.0014786″ maximum** geocentric geometric angular difference. These are
-source-reconstruction measurements; apparent/topocentric positions and event
-times also depend on the chosen models. See [accuracy and validation](docs/accuracy-and-performance.md).
-
-This repository is a monorepo. It publishes the base `py-ephemeris`
-distribution from the root and optional extensions from
-[`packages/taiyin-bazi`](packages/taiyin-bazi/) and
-[`packages/taiyin-ziwei`](packages/taiyin-ziwei/). They install as separate
-Python packages while sharing one source-control history.
-
-[中文 README](README.zh-CN.md) · [Chinese guides](docs_cn/index.md) ·
-[Accuracy and performance](docs/accuracy-and-performance.md)
-
-- GitHub repository: `py-ephemeris`
-- PyPI distribution: `py-ephemeris`
-- Python import package: `taiyin`
+Calculate a planet's position, find an eclipse, or convert a date to the
+Chinese lunar calendar with one Python package. Install `py-ephemeris` and
+`import taiyin`. The wheel supplies the native
+[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) engine, DE442
+major-body data, selected asteroids, and a compact star catalogue. No separate
+DLL or ephemeris download is needed to get started.
 
 ```bash
 python -m pip install py-ephemeris
 ```
 
-Version **1.1.0** adds native BaZi reverse lookup and updated core boundary
-handling, retaining the stability policy established in 1.0.0. The public Python APIs preserve
-their call signatures, result shapes, typed exceptions, and context ownership
-rules across compatible 1.x releases. Numerical fixes and model/data updates
-can change calculated values. See the [compatibility policy](docs/api.md#compatibility-policy).
+- **Observing and planning:** fixed stars, topocentric coordinates, rise/set
+  and twilight, lunar phases, and local or global eclipse circumstances.
+- **Calendar and charts:** Chinese lunar dates, solar terms and Ganzhi;
+  tropical and sidereal astrology. Install [BaZi](packages/taiyin-bazi/)
+  or [Ziwei Doushu](packages/taiyin-ziwei/) only when you need them.
+- **Control the calculation:** use split Julian dates, explicit corrections,
+  per-call result flags, or your own JPL BSP/SPK files and custom models.
 
-The package uses a direct pybind11 binding over the Taiyin C++ API. Python
-users import native extension modules normally and do not locate or load
-Taiyin DLLs manually.
+**Measured accuracy.** The refreshed DE442 bundle on this development branch
+had a sampled maximum geometric direction error of **0.368 mas** from Earth
+and **0.258 mas** from the Sun against the original JPL kernel in the
+[C++ release validation](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation).
+These are compression errors, not absolute accuracy guarantees. See the
+[Python measurements](docs/accuracy-and-performance.md) for the published
+bundle and performance benchmarks.
 
-The direct binding covers the current Taiyin runtime surface, including custom
-calculation targets, ayanamsha models, and house systems backed by Python
-callables.
+**Release status.** PyPI 1.1.0 includes native BaZi reverse lookup. The
+1.3.0 core, refreshed bundle, and expanded astrology APIs below are
+[unreleased](CHANGELOG.md) in Python; see [compatibility](docs/api.md#compatibility-policy).
 
 ## Quick start
 
