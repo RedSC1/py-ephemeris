@@ -11,16 +11,44 @@ import taiyin
 @pytest.fixture()
 def ctx():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
-    if source_root is None:
-        pytest.skip("set TAIYIN_SOURCE_DIR to run Astrology integration tests")
-    source_path = Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
-    context = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False).create_context()
-    context.configuration.set_geocentric_observer(
-        observer_id=taiyin.Body.earth.id, center_id=taiyin.Body.earth.id)
-    context.configuration.set_observer_location(taiyin.ObserverLocation(116.3833, 39.9167, 50.0))
-    context.configuration.set_route_rule(taiyin.RouteRule.opm2)
-    yield context
-    context.close()
+    if source_root:
+        source_path = Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
+        eph = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False)
+    else:
+        # Installed-wheel tests must exercise the package's own data.
+        eph = taiyin.Ephemeris()
+    with eph.create_context() as context:
+        context.configuration.set_geocentric_observer(
+            observer_id=taiyin.Body.earth.id, center_id=taiyin.Body.earth.id)
+        context.configuration.set_observer_location(taiyin.ObserverLocation(116.3833, 39.9167, 50.0))
+        context.configuration.set_route_rule(taiyin.RouteRule.opm2)
+        yield context
+
+
+def test_reference_epoch_registration_and_stale_handle():
+    eph = taiyin.Ephemeris()
+    tt = taiyin.JulianDate.from_double(2460311.25)
+    anchor = eph.register_reference_epoch_ayanamsha_model(10042, tt, 0.3)
+    zero = eph.register_reference_epoch_ayanamsha_model(10043, tt, 0.0)
+    with eph.create_context() as context:
+        api = context.astrology
+        value, flags = api.ayanamsha_at_tt(tt, ayanamsha=anchor.model)
+        base, _ = api.ayanamsha_at_tt(tt, ayanamsha=zero.model)
+        assert math.remainder(value - base, math.tau) == pytest.approx(0.3, abs=1e-12)
+        assert flags == taiyin.ResultFlag.none
+        with pytest.raises(ValueError, match="already registered"):
+            eph.register_custom_ayanamsha_model(10042, lambda _: 0.8)
+
+        eph.clear_custom_ayanamsha_models()
+        assert anchor.is_closed and zero.is_closed
+        replacement = eph.register_reference_epoch_ayanamsha_model(10042, tt, 0.5)
+        try:
+            anchor.close()
+            current, _ = api.ayanamsha_at_tt(tt, ayanamsha=replacement.model)
+            assert math.remainder(current - base, math.tau) == pytest.approx(0.5, abs=1e-12)
+        finally:
+            replacement.close()
+        assert not api.has_ayanamsha_model(replacement.model)
 
 
 def test_ayanamsha_and_sidereal_position_and_coordinates(ctx):
@@ -150,6 +178,133 @@ def test_astrology_validates_context_and_input_contract(ctx):
     ctx.close()
     with pytest.raises(RuntimeError):
         ctx.astrology.ayanamsha_at_tt(tt)
+
+
+@pytest.fixture()
+def house_ctx():
+    eph = taiyin.Ephemeris(load_packaged_data=False, load_builtin_eop=False)
+    with eph.create_context() as context:
+        context.configuration.set_observer_location(
+            taiyin.ObserverLocation(116.4074, 39.9042, 0.0))
+        yield context
+
+
+@pytest.mark.parametrize("system, cusp_one_deg", [
+    (taiyin.HouseSystem.equalMc, 211.227197185054),
+    (taiyin.HouseSystem.vehlow, 191.656040425304),
+    (taiyin.HouseSystem.sripati, 192.417899885262),
+    (taiyin.HouseSystem.meridian, 215.761215908387),
+])
+def test_added_house_systems_match_swiss(house_ctx, system, cusp_one_deg):
+    assert house_ctx.astrology.has_house_system_model(system)
+    houses, flags = house_ctx.astrology.houses_from_armc(
+        armc_radians=math.radians(123.456), observer_latitude_radians=math.radians(39.9167),
+        true_obliquity_radians=math.radians(23.436), system=system)
+    assert houses.requestedSystem is houses.resolvedSystem is system
+    assert not houses.flags and flags == taiyin.ResultFlag.none
+    assert math.degrees(houses.cuspLongitudesRadians[0]) == pytest.approx(cusp_one_deg, abs=1e-8)
+
+
+def test_traditional_sidereal_houses_keep_whole_sign_boundary(house_ctx):
+    astrology = house_ctx.astrology
+    ut1 = taiyin.JulianDate.from_double(2460311.0)
+    delta_t, _ = house_ctx.time.estimated_delta_t_from_ut1(ut1)
+    tt, _ = house_ctx.time.ut1_to_tt(ut1, delta_t)
+    options = {"system": taiyin.HouseSystem.wholeSign, "ayanamsha": taiyin.Ayanamsha.lahiri}
+    tropical, _ = astrology.houses_at_ut1(ut1, system=taiyin.HouseSystem.wholeSign)
+    whole_ut1, ut1_flags = astrology.sidereal_houses_at_ut1(ut1, **options)
+    whole_tt, tt_flags = astrology.sidereal_houses_at_tt(tt, **options)
+    assert ut1_flags | tt_flags == taiyin.ResultFlag.none
+    assert whole_ut1.armcRadians == tropical.armcRadians
+    assert math.degrees(tropical.cuspLongitudesRadians[0]) == pytest.approx(120.0)
+    assert math.degrees(whole_ut1.ascendantRadians) == pytest.approx(113.779327850706, abs=0.03 / 3600)
+    assert math.degrees(whole_ut1.cuspLongitudesRadians[0]) == pytest.approx(90.0)
+    assert whole_ut1.cuspLongitudeRatesRadiansPerDay == (0.0,) * 12
+    assert whole_tt.cuspLongitudesRadians == pytest.approx(whole_ut1.cuspLongitudesRadians)
+    assert whole_tt.ascendantRadians == pytest.approx(whole_ut1.ascendantRadians, abs=1e-6)
+
+
+def test_geometric_placement_keeps_legacy_longitude_helper(house_ctx):
+    astrology = house_ctx.astrology
+    placidus = taiyin.HouseSystem.placidus
+    geometry = {
+        "armc_radians": math.radians(50), "observer_latitude_radians": math.radians(35),
+        "true_obliquity_radians": math.radians(23.4), "system": placidus,
+    }
+    houses, _ = astrology.houses_from_armc(**geometry)
+    lon = math.radians(147.019089355885)
+    longitude_only, _ = astrology.house_position_of(houses, lon)
+    geometric, flags = astrology.house_position_from_ecliptic(
+        **geometry, ecliptic_longitude_radians=lon, ecliptic_latitude_radians=math.radians(5))
+    assert (longitude_only.houseNumber, geometric.houseNumber) == (1, 12)
+    assert geometric.fraction > 0.95
+    assert flags == taiyin.ResultFlag.none
+
+    morinus = {
+        **geometry, "armc_radians": 0.0, "true_obliquity_radians": math.radians(23.44),
+        "system": taiyin.HouseSystem.morinus, "ecliptic_longitude_radians": math.radians(15),
+    }
+    first, _ = astrology.house_position_from_ecliptic(**morinus, ecliptic_latitude_radians=0.0)
+    second, _ = astrology.house_position_from_ecliptic(
+        **morinus, ecliptic_latitude_radians=math.radians(85))
+    assert first == second
+    assert first.continuousHousePosition == pytest.approx(10.542681456778519, abs=1e-10)
+
+
+def test_geometric_placement_ut1_and_tt_agree(house_ctx):
+    astrology = house_ctx.astrology
+    ut1 = taiyin.JulianDate.from_double(2460311.0)
+    delta_t, _ = house_ctx.time.estimated_delta_t_from_ut1(ut1)
+    tt, _ = house_ctx.time.ut1_to_tt(ut1, delta_t)
+    arguments = (math.radians(97), math.radians(5))
+    options = {"system": taiyin.HouseSystem.meridian}
+    from_ut1, ut1_flags = astrology.geometric_house_position_at_ut1(ut1, *arguments, **options)
+    from_tt, tt_flags = astrology.geometric_house_position_at_tt(tt, *arguments, **options)
+    assert ut1_flags | tt_flags == taiyin.ResultFlag.none
+    assert from_ut1.houseNumber == from_tt.houseNumber
+    assert from_ut1.continuousHousePosition == pytest.approx(
+        from_tt.continuousHousePosition, abs=1e-6)
+    with pytest.raises(taiyin.UnsupportedOperationError):
+        astrology.geometric_house_position_at_ut1(ut1, *arguments, system=taiyin.HouseSystem.equal)
+
+
+def test_koch_warning_is_opt_in_and_per_call(house_ctx):
+    astrology = house_ctx.astrology
+    geometry = {
+        "armc_radians": math.pi / 2, "observer_latitude_radians": math.radians(76),
+        "true_obliquity_radians": math.radians(23.44),
+        "system": taiyin.HouseSystem.koch, "ecliptic_longitude_radians": math.radians(185),
+        "ecliptic_latitude_radians": 0.0,
+    }
+    with pytest.raises(taiyin.EphemerisRouteError) as caught:
+        astrology.house_position_from_ecliptic(**geometry)
+    assert caught.value.status_code == taiyin.StatusCode.ephemerisEvaluationFailed
+    approximate, flags = astrology.house_position_from_ecliptic(**geometry, allow_koch_approx=True)
+    assert approximate.continuousHousePosition == pytest.approx(1.209784319237579, abs=2e-8)
+    assert flags == house_ctx.last_result_flags == taiyin.ResultFlag.kochApprox
+
+    regular_geometry = {
+        **geometry, "armc_radians": math.radians(50), "observer_latitude_radians": math.radians(35),
+        "ecliptic_longitude_radians": math.radians(97), "ecliptic_latitude_radians": math.radians(5),
+    }
+    strict, strict_flags = astrology.house_position_from_ecliptic(**regular_geometry)
+    also_strict, allowed_flags = astrology.house_position_from_ecliptic(
+        **regular_geometry, allow_koch_approx=True)
+    assert strict == also_strict
+    assert strict_flags == allowed_flags == house_ctx.last_result_flags == taiyin.ResultFlag.none
+
+
+@pytest.mark.parametrize("model, swiss_degrees", [
+    (taiyin.Ayanamsha.trueRevati, 20.04129478048281),
+    (taiyin.Ayanamsha.truePushya, 22.72322168145249),
+    (taiyin.Ayanamsha.trueMula, 24.57610301527330),
+])
+def test_added_ayanamsha_presets_match_swiss_at_j2000(ctx, model, swiss_degrees):
+    assert ctx.astrology.has_ayanamsha_model(model)
+    offset, flags = ctx.astrology.ayanamsha_at_tt(
+        taiyin.JulianDate.from_double(2451545.0), ayanamsha=model)
+    assert flags == taiyin.ResultFlag.none
+    assert math.degrees(offset) == pytest.approx(swiss_degrees, abs=0.1 / 3600)
 
 
 def test_custom_astrology_callbacks_keep_legacy_registration_shape():

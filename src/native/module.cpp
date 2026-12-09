@@ -3,6 +3,7 @@
 
 #include "taiyin_python_core_api.h"
 #include "calendar_api.h"
+#include "astrology/sidereal_internal.h"
 
 #include "taiyin/astrology/houses.h"
 #include "taiyin/astrology/lunar_points.h"
@@ -1619,6 +1620,26 @@ taiyin::astrology::HouseResult house_result_from_dict(const py::dict& value) {
     return result;
 }
 
+py::dict house_position_to_dict(const taiyin::astrology::HousePositionResult& value) {
+    py::dict result;
+    result["house_number"] = value.house_number;
+    result["fraction"] = value.fraction;
+    result["continuous_house_position"] = value.continuous_house_position;
+    return result;
+}
+
+template <typename Call>
+py::dict call_geometric_house_position(
+    const NativeCalcContext& context, const char* operation, Call&& call
+) {
+    taiyin::astrology::HousePositionResult value;
+    uint32_t result_flags = 0u;
+    const Status status = call_native_without_gil([&]() { return call(&value, &result_flags); });
+    context.record_status(status, operation, context.last_result_flags() | result_flags);
+    require_ok(status, operation);
+    return house_position_to_dict(value);
+}
+
 template <typename T>
 py::dict visibility_event_to_dict(const T& value, const EphemerisEvalDiagnostic& diagnostic) {
     py::dict result;
@@ -2101,12 +2122,16 @@ struct TargetCallback {
     py::function position;
     py::function state;
 };
-struct AyanamshaCallback { py::function evaluator; };
+struct AyanamshaRegistrationState {
+    py::function evaluator;
+    taiyin::astrology::AyanamshaModelEntry identity;
+    std::shared_ptr<const void> owned_definition;
+};
 struct HouseCallback { py::function evaluator; };
 
 std::mutex callback_mutex;
 std::map<int, std::shared_ptr<TargetCallback> > target_callbacks;
-std::map<int, std::shared_ptr<AyanamshaCallback> > ayanamsha_callbacks;
+std::map<int, std::shared_ptr<AyanamshaRegistrationState> > ayanamsha_registrations;
 std::map<int, std::shared_ptr<HouseCallback> > house_callbacks;
 
 template <typename T>
@@ -2206,7 +2231,7 @@ Status target_state_callback(
 
 Status ayanamsha_callback(const AyanamshaDispatchData* data, double* out) {
     if (!data || !out || !data->model_data) return taiyin::TAIYIN_ERROR_INVALID_ARGUMENT;
-    const AyanamshaCallback* callback = static_cast<const AyanamshaCallback*>(data->model_data);
+    const auto* callback = static_cast<const AyanamshaRegistrationState*>(data->model_data);
     try {
         py::gil_scoped_acquire gil;
         py::dict request;
@@ -2269,28 +2294,28 @@ private:
 
 class AyanamshaRegistration {
 public:
-    AyanamshaRegistration(int model_id,const std::shared_ptr<AyanamshaCallback>& callback)
-        : model_id_(model_id), callback_(callback), closed_(false) {}
+    AyanamshaRegistration(int model_id, const std::shared_ptr<AyanamshaRegistrationState>& state)
+        : model_id_(model_id), state_(state), closed_(false) {}
     ~AyanamshaRegistration() { close(); }
     int model_id() const { return model_id_; }
     bool is_closed() const {
         if(closed_) return true;
         std::lock_guard<std::mutex> lock(callback_mutex);
-        return !callback_matches(ayanamsha_callbacks,model_id_,callback_);
+        return !callback_matches(ayanamsha_registrations, model_id_, state_);
     }
     void close() {
         if (closed_) return;
         std::lock_guard<std::mutex> lock(callback_mutex);
-        if (callback_matches(ayanamsha_callbacks,model_id_,callback_)) {
+        if (callback_matches(ayanamsha_registrations, model_id_, state_)) {
             taiyin::astrology::remove_ayanamsha_model_if_matches(
-                model_id_, &ayanamsha_callback, callback_.get());
-            ayanamsha_callbacks.erase(model_id_);
+                model_id_, state_->identity.eval, state_->identity.model_data);
+            ayanamsha_registrations.erase(model_id_);
         }
         closed_ = true;
     }
 private:
     int model_id_;
-    std::shared_ptr<AyanamshaCallback> callback_;
+    std::shared_ptr<AyanamshaRegistrationState> state_;
     bool closed_;
 };
 
@@ -2336,14 +2361,14 @@ void clear_target_callbacks() {
     target_callbacks.clear();
 }
 
-void clear_ayanamsha_callbacks() {
+void clear_ayanamsha_registrations() {
     std::lock_guard<std::mutex> lock(callback_mutex);
-    for(std::map<int,std::shared_ptr<AyanamshaCallback> >::const_iterator it=ayanamsha_callbacks.begin();
-        it!=ayanamsha_callbacks.end();++it) {
+    for (const auto& registration : ayanamsha_registrations) {
+        const auto& identity = registration.second->identity;
         taiyin::astrology::remove_ayanamsha_model_if_matches(
-            it->first,&ayanamsha_callback,it->second.get());
+            registration.first, identity.eval, identity.model_data);
     }
-    ayanamsha_callbacks.clear();
+    ayanamsha_registrations.clear();
 }
 
 void clear_house_callbacks() {
@@ -4514,17 +4539,64 @@ PYBIND11_MODULE(_native, module) {
             }), "Astrology.houses_at_tt");
             return house_result_to_dict(value);
         })
+        .def("sidereal_houses_at_ut1", [](const NativeCalcContext& context, const SplitJulianDate& jd_ut1,
+                                            int system_id, int ayanamsha_id, uint64_t flags) {
+            taiyin::astrology::HouseResult value;
+            require_ok(call_native_without_gil([&]() {
+                return taiyin::astrology::calc_sidereal_houses_ut(
+                    &context, jd_ut1, system_id, ayanamsha_id, flags, &value);
+            }), "Astrology.sidereal_houses_at_ut1");
+            return house_result_to_dict(value);
+        })
+        .def("sidereal_houses_at_tt", [](const NativeCalcContext& context, const SplitJulianDate& jd_tt,
+                                           int system_id, int ayanamsha_id, uint64_t flags) {
+            taiyin::astrology::HouseResult value;
+            require_ok(call_native_without_gil([&]() {
+                return taiyin::astrology::calc_sidereal_houses_tt(
+                    &context, jd_tt, system_id, ayanamsha_id, flags, &value);
+            }), "Astrology.sidereal_houses_at_tt");
+            return house_result_to_dict(value);
+        })
         .def("house_position_of", [](const NativeCalcContext&, const py::dict& houses,
                                        double longitude_radians) {
             const taiyin::astrology::HouseResult native_houses = house_result_from_dict(houses);
             taiyin::astrology::HousePositionResult value;
             require_ok(taiyin::astrology::calc_house_position_from_longitude(
                 &native_houses, longitude_radians, &value), "Astrology.house_position_of");
-            py::dict result;
-            result["house_number"] = value.house_number;
-            result["fraction"] = value.fraction;
-            result["continuous_house_position"] = value.continuous_house_position;
-            return result;
+            return house_position_to_dict(value);
+        })
+        .def("house_position_from_ecliptic", [](const NativeCalcContext& context, double armc,
+                double observer_latitude, double obliquity, double longitude, double latitude,
+                int model_id, bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.house_position_from_ecliptic",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_from_ecliptic(
+                        armc, observer_latitude, obliquity, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
+        })
+        .def("geometric_house_position_at_ut1", [](const NativeCalcContext& context,
+                const SplitJulianDate& jd_ut1, double longitude, double latitude, int model_id,
+                bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.geometric_house_position_at_ut1",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_geometric_ut(
+                        &context, jd_ut1, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
+        })
+        .def("geometric_house_position_at_tt", [](const NativeCalcContext& context,
+                const SplitJulianDate& jd_tt, double longitude, double latitude, int model_id,
+                bool allow_koch_approx) {
+            return call_geometric_house_position(context, "Astrology.geometric_house_position_at_tt",
+                [&](taiyin::astrology::HousePositionResult* out, uint32_t* result_flags) {
+                    return taiyin::astrology::calc_house_position_geometric_tt(
+                        &context, jd_tt, model_id, longitude, latitude,
+                        allow_koch_approx ? taiyin::astrology::TAIYIN_HOUSE_POSITION_ALLOW_KOCH_APPROX : 0u,
+                        out, result_flags);
+                });
         })
         .def("lunar_true_node_at_tt", [](const NativeCalcContext& context,
                                            const SplitJulianDate& jd_tt, int kind, uint32_t flags) {
@@ -4757,22 +4829,38 @@ PYBIND11_MODULE(_native, module) {
 
     module.def("register_custom_ayanamsha", [](int model_id, py::function evaluator,
                                                  int reference_precession_model) {
-        std::shared_ptr<AyanamshaCallback> callback(new AyanamshaCallback());
-        callback->evaluator = evaluator;
-        {
-            std::lock_guard<std::mutex> lock(callback_mutex);
-            if (ayanamsha_callbacks.count(model_id)) throw py::value_error("custom ayanamsha model_id is already registered");
-            ayanamsha_callbacks[model_id] = callback;
+        auto state = std::make_shared<AyanamshaRegistrationState>();
+        state->evaluator = std::move(evaluator);
+        state->identity = taiyin::astrology::AyanamshaModelEntry(
+            model_id, &ayanamsha_callback, reference_precession_model, state.get());
+        std::unique_ptr<AyanamshaRegistration> handle(new AyanamshaRegistration(model_id, state));
+        std::lock_guard<std::mutex> lock(callback_mutex);
+        if (!ayanamsha_registrations.emplace(model_id, state).second) {
+            throw py::value_error("custom ayanamsha model_id is already registered");
         }
-        if (!taiyin::astrology::add_ayanamsha_model(taiyin::astrology::AyanamshaModelEntry(
-                model_id, &ayanamsha_callback, reference_precession_model, callback.get()))) {
-            std::lock_guard<std::mutex> lock(callback_mutex);
-            ayanamsha_callbacks.erase(model_id);
+        if (!taiyin::astrology::add_ayanamsha_model(state->identity)) {
+            ayanamsha_registrations.erase(model_id);
             throw std::runtime_error("Taiyin rejected custom ayanamsha registration");
         }
-        return std::unique_ptr<AyanamshaRegistration>(new AyanamshaRegistration(model_id,callback));
+        return handle;
     }, py::arg("model_id"), py::arg("evaluator"), py::arg("reference_precession_model") = -1);
-    module.def("clear_custom_ayanamsha_models", &clear_ayanamsha_callbacks);
+    module.def("register_reference_epoch_ayanamsha", [](int model_id,
+            const SplitJulianDate& reference_tt, double mean_offset_radians) {
+        auto state = std::make_shared<AyanamshaRegistrationState>();
+        std::unique_ptr<AyanamshaRegistration> handle(new AyanamshaRegistration(model_id, state));
+        std::lock_guard<std::mutex> lock(callback_mutex);
+        if (!ayanamsha_registrations.emplace(model_id, state).second) {
+            throw py::value_error("custom ayanamsha model_id is already registered");
+        }
+        const Status status = taiyin::astrology::internal::add_owned_reference_epoch_ayanamsha_model(
+            model_id, reference_tt, mean_offset_radians, &state->identity, &state->owned_definition);
+        if (status != taiyin::TAIYIN_STATUS_OK) {
+            ayanamsha_registrations.erase(model_id);
+            require_ok(status, "Ephemeris.register_reference_epoch_ayanamsha_model");
+        }
+        return handle;
+    }, py::arg("model_id"), py::arg("reference_tt"), py::arg("mean_offset_radians"));
+    module.def("clear_custom_ayanamsha_models", &clear_ayanamsha_registrations);
 
     module.def("ayanamsha_at_tt", [](const NativeCalcContext& context, int model_id,
                                       const SplitJulianDate& jd_tt, uint64_t flags) {

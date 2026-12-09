@@ -8,14 +8,14 @@ find_package(pybind11 CONFIG REQUIRED)
 # Bind the C++ API directly. Local development prefers the adjacent checkout;
 # isolated source builds fetch the exact public core revision used by this release.
 # Exact public source release, shared by all three Python packages.
-set(TAIYIN_CORE_REVISION "v1.1.0")
+set(TAIYIN_CORE_REVISION "v1.3.0")
 set(
     TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz"
 )
 set(
     TAIYIN_CORE_ARCHIVE_SHA256
-    "954979c23897682a23b78f2f1751ee72c4665c2d64542ee62530177228cec842"
+    "bd26646e939381eeb5f7e4cf0f2d8b325fad33229bd2d87cf3ba46d5056bb2aa"
 )
 set(
     TAIYIN_SOURCE_DIR
@@ -76,7 +76,8 @@ if(EXISTS "${_TAIYIN_CORE_SOURCE_DIR}/bazi_astrology/src/reverse_lookup.cpp")
     target_compile_definitions(_native PRIVATE TAIYIN_PY_PILLAR_TRANSITION=1)
 endif()
 target_include_directories(_native PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/packages/taiyin-ziwei/src/native")
+    "${CMAKE_CURRENT_SOURCE_DIR}/packages/taiyin-ziwei/src/native"
+    "${_TAIYIN_CORE_SOURCE_DIR}/src")
 target_compile_features(_native PRIVATE cxx_std_11)
 set(_TAIYIN_NATIVE_OUTPUT_DIRECTORY
     "${CMAKE_CURRENT_BINARY_DIR}/native-modules/taiyin")
@@ -96,6 +97,16 @@ target_link_libraries(
 )
 
 install(TARGETS _native DESTINATION taiyin)
+install(FILES
+    "${_TAIYIN_CORE_SOURCE_DIR}/LICENSE"
+    "${_TAIYIN_CORE_SOURCE_DIR}/NOTICE"
+    "${_TAIYIN_CORE_SOURCE_DIR}/docs/ephemeris_provenance.md"
+    DESTINATION taiyin/licenses/taiyin-core
+)
+install(DIRECTORY "${_TAIYIN_CORE_SOURCE_DIR}/LICENSES/"
+    DESTINATION taiyin/licenses/taiyin-core/third-party)
+install(FILES "${_TAIYIN_CORE_SOURCE_DIR}/src/third_party/astronomy_engine/LICENSE"
+    DESTINATION taiyin/licenses/taiyin-core/third-party RENAME astronomy-engine.txt)
 # Keep the default runtime data beside the extension in the wheel.  Python
 # locates this package directory at runtime instead of asking end users for a
 # DLL or data path.

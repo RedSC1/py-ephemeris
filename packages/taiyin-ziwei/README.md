@@ -128,3 +128,9 @@ sequence, month-building branch, and palace month index separate. The default
 `ZiweiFlowMonthPalaceStrategy.physicalSequence` advances the flow palace for
 every physical lunation; select `effectiveMonth` through `ZiweiFlowOptions`
 when following a school that assigns a leap segment to its effective month.
+
+## License
+
+The original Python bindings and documentation are licensed under
+[Apache-2.0](LICENSE). Bundled native components, third-party material, and data
+retain their own license terms and attribution; see [NOTICE](NOTICE).

@@ -60,6 +60,7 @@ Useful runtime methods and properties:
 | `load_lunar_limb_model(path)` | Load an optional TLL1 lunar-limb model. |
 | `register_custom_target(...)` | Register a Python-backed native target callback. |
 | `register_custom_ayanamsha_model(...)` | Register a Python ayanamsha callback. |
+| `register_reference_epoch_ayanamsha_model(...)` | Register a mean offset at a TT epoch without a callback. |
 | `register_custom_house_system_model(...)` | Register a Python house-system callback. |
 
 Call `close()` on a context when deterministic cleanup is needed. Contexts also
@@ -370,6 +371,13 @@ houses, houses_flags = context.astrology.houses_at_ut1(
     jd, system=taiyin.HouseSystem.porphyry
 )
 ```
+
+Use `sidereal_houses_at_ut1()` or `sidereal_houses_at_tt()` for traditional
+sidereal cusps. `house_position_of()` is longitude-only; the
+`geometric_house_position_at_ut1()`, `geometric_house_position_at_tt()`,
+and `house_position_from_ecliptic()` methods accept true tropical ecliptic
+longitude and latitude. See the [astrology guide](guides/astrology-and-houses.md)
+for supported systems, examples, and the optional Koch warning.
 
 Custom ayanamsha and house-system callbacks are registered on `Ephemeris` and
 return registration handles that can be closed after setup.

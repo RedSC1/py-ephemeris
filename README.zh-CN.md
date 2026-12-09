@@ -3,65 +3,84 @@
 [English README](README.md) · [功能指南](docs_cn/index.md) · [API Reference（English）](docs/api.md) ·
 [精度与性能](docs_cn/accuracy-and-performance.md)
 
-`py-ephemeris` 是 [Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris)
-C++ 天文历算内核的 Python 绑定。
-
-**精度：** 随包 DE442 衍生 OPM2 相对源星历的典型压缩还原差约为 **0.001 角秒**。
-通过公开 Python API 对比的 1,280 个样本中，地心几何方向差的 RMS 为
-**0.0001924″**，采样最大值为 **0.0014786″**。这是相对源星历的还原指标；最终
-视位置、站心位置和事件时刻还受所选模型影响。详见[精度与验证](docs_cn/accuracy-and-performance.md)。
-
-本仓库是 monorepo：根目录发布基础包 `py-ephemeris`，
-[`packages/taiyin-bazi`](packages/taiyin-bazi/) 与
-[`packages/taiyin-ziwei`](packages/taiyin-ziwei/) 分别发布八字、紫微斗数扩展。
-它们共享同一份源码与 Git 历史，但用户按需分别安装。
-
-- PyPI 包名：`py-ephemeris`
-- Python 导入名：`taiyin`
-- 八字扩展包：`py-ephemeris-bazi`，导入名为 `taiyin_bazi`
-- 紫微斗数扩展包：`py-ephemeris-ziwei`，导入名为 `taiyin_ziwei`
-
-```bash
-python -m pip install py-ephemeris
-```
-
-**1.1.0** 新增原生八字反查并更新核心边界处理，延续 1.0.0 确立的稳定性策略。
-兼容的 1.x 版本保留公开 Python API 的调用签名、
-结果形状、异常类型和 context 所有权约定。数值修复及模型、数据更新仍可能改变计算
-结果。详见[兼容性说明](docs_cn/index.md#兼容性说明)。
-用户不需要手动寻找或加载 Taiyin DLL。
+用一个 Python 包算行星位置、查日月食，还能查中国农历和干支。安装
+`py-ephemeris` 后直接 `import taiyin`：wheel 内带
+[Taiyin Ephemeris](https://github.com/RedSC1/taiyin-ephemeris) C++ 内核和
+JPL DE442 衍生主星数据，**首次运行不用另外下载星历，也不用找 DLL**。
 
 ## 快速开始
 
-### 星体位置
+```sh
+python -m pip install py-ephemeris
+```
+
+找出 2024 年的第一次日食，再查食甚对应的中国农历。食甚按 UT1 是 4 月 8 日，
+但北京时间已经是 4 月 9 日。
 
 ```python
 import taiyin
-
 eph = taiyin.Ephemeris()
 ctx = eph.create_context()
-instant_ut1 = taiyin.JulianDate.from_double(2460409.25)
-
-mars, mars_flags = ctx.position.at_ut1(
-    taiyin.Body.mars,
-    instant_ut1,
-    flags=(taiyin.PositionFlag.radians,),
-)
-state, state_flags = ctx.position.state_at_ut1(taiyin.Body.mars, instant_ut1)
-
-print("火星黄经、黄纬和距离：", mars)
-print("火星笛卡尔位置（AU）：", state.position_au)
+start = taiyin.JulianDate.from_double(2460310.5)  # 2024 年 1 月 1 日 00:00 UT1
+mars, _ = ctx.position.at_ut1(taiyin.Body.mars, start)
+eclipse, _ = ctx.eclipses.next_solar_at_ut1(start)
+lunar, _ = ctx.chinese_calendar.from_solar(taiyin.SolarDate(2024, 4, 9))
+print(f"火星黄经： {mars[0]:.2f}°")
+print(f"下一次日食食甚：JD(UT1) {eclipse.maximum.to_double():.3f}")
+lunar_date = f"{lunar.year}-{lunar.month:02d}-{lunar.day:02d}"
+print(f"农历（北京时间 4 月 9 日）： {lunar_date}")
 ```
 
-`Ephemeris()` 会自动加载 wheel 随附的 DE442 衍生数据。位置服务同时支持
-TT、TDB、UTC、批量计算、速度和加速度。
+```text
+火星黄经： 267.31°
+下一次日食食甚：JD(UT1) 2460409.262
+农历（北京时间 4 月 9 日）： 2024-03-01
+```
 
-### Windows 编译器策略
+### 接下来能做什么
 
-发布的 `win_amd64` wheel 使用 MinGW-w64 GCC 构建；它是 Taiyin C++ 核心在
-Windows x64 上推荐的发布工具链。`win_arm64` wheel 使用原生 ARM64 的
-llvm-mingw Clang/LLD 工具链。MSVC 保留在核心仓库 CI 中做兼容性验证，属于尽力
-支持，不作为 Windows wheel 发布的阻塞条件。
+- **做观测工具：** 算[星体与观测者位置](docs_cn/positions-and-observers.md)，
+  查恒星、日出日落、晨昏、月相，以及日月食的全球或地方情况。
+- **做历法和排盘：** 主包支持农历、节气、干支、宫头和恒星黄道位置。
+  [八字](packages/taiyin-bazi/)和[紫微斗数](packages/taiyin-ziwei/)按需另装。
+- **自己选数据：** 可以[加载原始 JPL BSP/SPK 或 OPM2 文件](docs_cn/data.md)，
+  也可以显式选择时间尺度、改正模型并读取每次调用的结果标志。
+
+### 随包数据与精度
+
+| 主星数据路线 | 大致覆盖 | 怎么用 | 实测方向误差 |
+| --- | --- | --- | --- |
+| [内置半解析模型](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/semi_analytic_ephemeris.md) | 天文年 −6000 至 +10000 | 没有更高优先级的可用星历时回退，无需下载 | 1600–2200 年对照 DE441：水星至海王星日心 **0.0132–0.0364″ RMS**，月球地心 **0.129″ RMS** |
+| [DE442 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证) | 约 1550–2650 年 | 1.3.0 wheel 随包自带 | 相对原始 DE442，采样最大误差：地心 **0.000368″**、日心 **0.000258″** |
+| [全量 DE441 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1) | 约公元前 13,200 年至公元 17,191 年 | 单独下载 | [地心采样最大误差](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/doc_cn/ephemeris_data_packages.md#相对-de441-的全量精度验证) **0.003545″**，相对原始 DE441 |
+| 原始 JPL BSP/SPK | 以具体文件为准 | 自行加载 | 直接求值，不经过 OPM2 压缩 |
+
+这里比较的是几何方向误差。半解析列的是现代区间的均方根误差（RMS），
+压缩星历列的是各自覆盖区间内的采样最大值，并非同一批历元的对拍，也不是
+视位置或日食时刻的误差上限。各天体和远古区间见[精度与性能说明](docs_cn/accuracy-and-performance.md)。
+
+### 主包自带的宫制和恒星表
+
+- **宫头：** 1.1.0 支持整宫、等宫、Porphyry、Placidus、Koch、Regiomontanus、
+  Campanus、Alcabitius、Polich/Page 和 Morinus。1.3.0 再加 Equal MC、Vehlow、
+  Sripati 和 Meridian，合计 **14 种**。
+- **恒星黄道与落宫：** 1.3.0 支持恒星黄道宫头，还有 **8 种宫制可以按各自的几何定义落宫**，
+  不只是看星体黄经落在两个宫头之间。Morinus 走赤道网格，不用目标的黄纬。
+  内置 **9 套 ayanamsha**，含 Lahiri、Fagan/Bradley、True Chitra、True Revati、
+  True Pushya、True Mula。详见[宫制和恒星黄道指南](docs_cn/astrology-and-houses.md)。
+- **[Lite 恒星表](docs_cn/fixed-stars.md)：** 自动加载，约 **0.56 MB**，含 **2,057 条记录、
+  12,242 个别名**。收录 Stellarium 中国星官连线和西方黄道十二星座连线用到的全部 HIP 恒星，
+  可以直接查「角宿一」「织女一」等传统星名。
+
+wheel 还带部分小行星 OPM2 数据以及土星、天王星形心修正。
+
+1.3.0 使用 Taiyin C++ 1.3.0 内核，并随包提供新版 DE442 数据。
+见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
+
+## 更多例子
+
+下面的片段沿用快速开始的 `eph` 和 `ctx`。长期运行的应用建议用 context
+manager 或显式关闭 context。
 
 新建 context 默认开启光行时、年周光行差和仅太阳的引力偏折；
 `PositionFlag.speed` 可与这些改正同时使用。单次计算可用
@@ -218,6 +237,13 @@ DE441 不在当前 Python wheel 内；可通过 `data_root` 或 `source_paths` �
 
 完整说明见 [数据包与外部数据指南](docs_cn/data.md)。
 
+### Windows 编译器策略
+
+发布的 `win_amd64` wheel 使用 MinGW-w64 GCC 构建；它是 Taiyin C++ 核心在
+Windows x64 上推荐的发布工具链。`win_arm64` wheel 使用原生 ARM64 的
+llvm-mingw Clang/LLD 工具链。MSVC 保留在核心仓库 CI 中做兼容性验证，属于尽力
+支持，不作为 Windows wheel 发布的阻塞条件。
+
 ## 文档
 
 - [中文功能指南索引](docs_cn/index.md)
@@ -226,3 +252,8 @@ DE441 不在当前 Python wheel 内；可通过 `data_root` 或 `source_paths` �
 
 对于短命令行脚本，Python 的对象回收已足够；长时间运行的应用可以显式调用
 `close()`，或使用 context manager。
+
+## 许可证
+
+本项目自有的 Python 绑定代码和文档采用 [Apache-2.0](LICENSE)。
+随包的 C++ 内核、第三方素材和数据保留各自的原始条款及署名，见 [NOTICE](NOTICE)。

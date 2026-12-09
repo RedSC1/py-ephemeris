@@ -6,11 +6,11 @@ find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 
 # Exact public source release; keep all three packages in lockstep.
-set(TAIYIN_CORE_REVISION "v1.1.0")
+set(TAIYIN_CORE_REVISION "v1.3.0")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "954979c23897682a23b78f2f1751ee72c4665c2d64542ee62530177228cec842")
+    "bd26646e939381eeb5f7e4cf0f2d8b325fad33229bd2d87cf3ba46d5056bb2aa")
 set(
     TAIYIN_SOURCE_DIR
     ""
@@ -109,3 +109,5 @@ set_target_properties(_bazi_native PROPERTIES
 )
 target_link_libraries(_bazi_native PRIVATE taiyin_bazi_python_rules)
 install(TARGETS _bazi_native DESTINATION taiyin_bazi)
+install(FILES "${_TAIYIN_CORE_SOURCE_DIR}/LICENSE" "${_TAIYIN_CORE_SOURCE_DIR}/NOTICE"
+    DESTINATION taiyin_bazi/licenses/taiyin-core)

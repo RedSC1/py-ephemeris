@@ -8,11 +8,11 @@ find_package(pybind11 CONFIG REQUIRED)
 # Keep this revision in lockstep with the base Python package.  During
 # monorepo development the adjacent checkout is deliberately preferred; the
 # release pin below identifies the public C++ tag and verified archive.
-set(TAIYIN_CORE_REVISION "v1.1.0")
+set(TAIYIN_CORE_REVISION "v1.3.0")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "954979c23897682a23b78f2f1751ee72c4665c2d64542ee62530177228cec842")
+    "bd26646e939381eeb5f7e4cf0f2d8b325fad33229bd2d87cf3ba46d5056bb2aa")
 set(TAIYIN_SOURCE_DIR "" CACHE PATH
     "Optional path to a taiyin-ephemeris C++ source checkout")
 set(_TAIYIN_ADJACENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../taiyin-ephemeris")
@@ -103,6 +103,12 @@ if(WIN32)
 endif()
 
 install(TARGETS _ziwei_native DESTINATION taiyin_ziwei)
+install(FILES "${_TAIYIN_CORE_SOURCE_DIR}/LICENSE" "${_TAIYIN_CORE_SOURCE_DIR}/NOTICE"
+    DESTINATION taiyin_ziwei/licenses/taiyin-core)
+install(FILES "${_TAIYIN_CORE_SOURCE_DIR}/LICENSES/ziwei-core.txt"
+    DESTINATION taiyin_ziwei/licenses/taiyin-core/third-party)
+install(FILES "${_TAIYIN_CORE_SOURCE_DIR}/ziwei_astrology/third_party/toml11/LICENSE"
+    DESTINATION taiyin_ziwei/licenses/taiyin-core/third-party RENAME toml11.txt)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/src/taiyin_ziwei/"
     DESTINATION taiyin_ziwei
     FILES_MATCHING PATTERN "*.py")
