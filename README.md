@@ -54,7 +54,7 @@ Chinese lunar date (April 9 in China): 2024-03-01
 | Planetary source | Major-body coverage | How to get it | Measured angular error |
 | --- | --- | --- | --- |
 | [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
-| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled; figures refer to this branch’s refreshed data | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000258″** heliocentric |
+| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled in 1.3.0 | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000258″** heliocentric |
 | [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.003545″** geocentric |
 | Original JPL BSP/SPK | Depends on the kernel | Supply a kernel | Evaluated directly; no OPM2 compression step |
 
@@ -68,8 +68,8 @@ for body-specific and long-range results.
 
 - **House cusps:** Release 1.1.0 includes Whole Sign, Equal, Porphyry,
   Placidus, Koch, Regiomontanus, Campanus, Alcabitius, Polich/Page, and Morinus.
-  This branch adds Equal MC, Vehlow, Sripati, and Meridian (**14 total**).
-- **Astrology on this branch:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#sidereal-house-cusps)
+  Version 1.3.0 adds Equal MC, Vehlow, Sripati, and Meridian (**14 total**).
+- **Astrology in 1.3.0:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#sidereal-house-cusps)
   and **nine built-in ayanamshas**, including Lahiri, Fagan/Bradley, True Chitra,
   True Revati, True Pushya, and True Mula.
   [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#geometric-house-placement)
@@ -83,9 +83,8 @@ for body-specific and long-range results.
 The wheel also includes selected asteroid files and Saturn/Uranus
 center-of-body corrections.
 
-The quick start works with PyPI 1.1.0. This branch's C++ 1.3.0 upgrade, refreshed
-DE442 data, and new astrology APIs are not published on PyPI yet. See the
-[changelog](CHANGELOG.md) and [compatibility policy](docs/api.md#compatibility-policy).
+Version 1.3.0 uses Taiyin C++ 1.3.0 and includes the refreshed DE442 bundle.
+See the [changelog](CHANGELOG.md) and [compatibility policy](docs/api.md#compatibility-policy).
 
 ## More examples
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - Add Equal MC, Vehlow, Sripati, and Meridian houses, plus traditional sidereal
   house cusps and geometric house placement at UT1, TT, or explicit ARMC.
