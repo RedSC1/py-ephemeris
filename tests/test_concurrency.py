@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 from threading import Barrier, Event, Thread
 
 import pytest
@@ -14,10 +14,7 @@ def runtime():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run native concurrency integration tests")
-    data_path = (
-        Path(source_root) / "data" / "ephemerides" / "opm2" /
-        "major-bodies" / "600y"
-    )
+    data_path = de441_fixture_path(source_root)
     if not data_path.is_dir():
         pytest.skip("600-year OPM2 test data is unavailable")
     return taiyin.Ephemeris(

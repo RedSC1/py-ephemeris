@@ -2,7 +2,7 @@
 
 import math
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 
 import pytest
 import taiyin
@@ -13,7 +13,7 @@ def ctx():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run event-search integration tests")
-    source_path = Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
+    source_path = de441_fixture_path(source_root)
     context = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False).create_context()
     context.configuration.set_geocentric_observer(observer_id=taiyin.Body.earth.id, center_id=taiyin.Body.earth.id)
     context.configuration.set_standard_atmosphere()

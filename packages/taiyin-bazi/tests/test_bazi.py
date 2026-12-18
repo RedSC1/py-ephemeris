@@ -79,14 +79,11 @@ def _bazi_chart_with_data():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run BaZi integration tests")
-    source_path = (
-        Path(source_root)
-        / "data"
-        / "ephemerides"
-        / "opm2"
-        / "major-bodies"
-        / "600y"
-    )
+    root = Path(source_root)
+    source_path = root / "tests/data/de441-600y"
+    if not source_path.is_dir():
+        # The currently pinned C++ v1.3.0 still uses the old layout.
+        source_path = root / "data/ephemerides/opm2/major-bodies/600y"
     eph = taiyin.Ephemeris(
         source_paths=[str(source_path)],
         load_packaged_data=False,

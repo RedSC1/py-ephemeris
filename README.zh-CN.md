@@ -234,6 +234,8 @@ Tier-1 出生时段反查。详见[紫微斗数指南](docs_cn/ziwei.md)和
 部分小行星 OPM2、土星/天王星形心修正、近似开普勒回退轨道，以及 lite 恒星表。
 DE441 不在当前 Python wheel 内；可通过 `data_root` 或 `source_paths` 增加
 外部 DE441、BSP/SPK、卫星或小天体文件。
+原生集成测试使用 C++ 源码树中的 `tests/data/de441-600y` 测试数据，
+同时兼容当前锁定的 1.3.0 内核的旧目录布局；该测试数据不随 wheel 分发。
 
 完整说明见 [数据包与外部数据指南](docs_cn/data.md)。
 

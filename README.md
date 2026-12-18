@@ -361,8 +361,10 @@ set instead.
 Optional or user-provided solar-system shards can additionally be supplied as
 files or directories through `source_paths=[...]`. The source-tree test suite
 may deliberately select a DE441 fixture to keep fixed numeric oracles
-independent of the default package's route priority; those test data are not
-part of the Python wheel.
+independent of the default package's route priority. In Taiyin Ephemeris
+1.4.0 source checkouts, this fixture lives at `tests/data/de441-600y`;
+the tests also recognize the older layout when using the pinned 1.3.0 core.
+These test data are not part of the Python wheel.
 
 ### Windows compiler policy
 

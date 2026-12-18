@@ -2,7 +2,7 @@
 
 import math
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 
 import pytest
 import taiyin
@@ -12,7 +12,7 @@ import taiyin
 def ctx():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root:
-        source_path = Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
+        source_path = de441_fixture_path(source_root)
         eph = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False)
     else:
         # Installed-wheel tests must exercise the package's own data.
