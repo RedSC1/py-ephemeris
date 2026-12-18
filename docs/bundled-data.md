@@ -23,7 +23,7 @@ updates, or lunar-limb topography. Add ephemerides through `source_paths` or
 with `load_lunar_limb_model()`, and TSC1 catalogs with `star_catalog.add_tsc1()`.
 
 The Python wheel does not bundle DE441. The optional
-[approximately 30,000-year DE441 OPM2 package](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1)
+[approximately 30,000-year DE441 OPM2 package](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2)
 is available as a separate download. The C++ source repository also contains
 DE441-derived test data for comparison and reproducibility. Users can supply NASA/JPL's original
 BSP/SPK files themselves, including DE441, planetary-satellite, and small-body

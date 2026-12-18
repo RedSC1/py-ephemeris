@@ -53,9 +53,9 @@ Chinese lunar date (April 9 in China): 2024-03-01
 
 | Planetary source | Major-body coverage | How to get it | Measured angular error |
 | --- | --- | --- | --- |
-| [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
-| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled in 1.3.0 | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000258″** heliocentric |
-| [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.003545″** geocentric |
+| [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
+| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled in 1.4.0 | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000201″** heliocentric |
+| [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.000379″** geocentric |
 | Original JPL BSP/SPK | Depends on the kernel | Supply a kernel | Evaluated directly; no OPM2 compression step |
 
 These are geometric direction metrics, not accuracy bounds for final
@@ -69,10 +69,10 @@ for body-specific and long-range results.
 - **House cusps:** Release 1.1.0 includes Whole Sign, Equal, Porphyry,
   Placidus, Koch, Regiomontanus, Campanus, Alcabitius, Polich/Page, and Morinus.
   Version 1.3.0 adds Equal MC, Vehlow, Sripati, and Meridian (**14 total**).
-- **Astrology in 1.3.0:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#sidereal-house-cusps)
+- **Astrology in 1.3.0:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/docs/astrology_houses.md#sidereal-house-cusps)
   and **nine built-in ayanamshas**, including Lahiri, Fagan/Bradley, True Chitra,
   True Revati, True Pushya, and True Mula.
-  [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.3.0/docs/astrology_houses.md#geometric-house-placement)
+  [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/docs/astrology_houses.md#geometric-house-placement)
   is available for **eight** systems, separately from longitude-only placement.
   Morinus uses its equatorial grid without the target’s ecliptic latitude.
 - **[Lite fixed-star catalog](docs/guides/fixed-stars.md):** **2,057 entries, 12,242 aliases**, about
@@ -83,7 +83,7 @@ for body-specific and long-range results.
 The wheel also includes selected asteroid files and Saturn/Uranus
 center-of-body corrections.
 
-Version 1.3.0 uses Taiyin C++ 1.3.0 and includes the refreshed DE442 bundle.
+Version 1.4.0 uses Taiyin C++ 1.4.0 and includes the refreshed DE442 bundle.
 See the [changelog](CHANGELOG.md) and [compatibility policy](docs/api.md#compatibility-policy).
 
 ## More examples
@@ -287,7 +287,7 @@ approximately 1550–2650, selected precise asteroid OPM2 files, compact
 Saturn/Uranus center-of-body corrections, and approximate Kepler fallback
 elements. DE441 data are not bundled in the Python wheel; provide them through
 an explicit `data_root` or `source_paths` when needed. The optional
-[full-range DE441 OPM2 package](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v1)
+[full-range DE441 OPM2 package](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2)
 is available as a separate download covering approximately 30,000 years.
 Users may also add NASA/JPL's original BSP/SPK files directly,
 including DE441, planetary-satellite, and small-body kernels.
@@ -330,7 +330,7 @@ are available for [BaZi](docs/examples/bazi_extension.md) and
 
 Source builds prefer a Taiyin C++ checkout next to this repository. If that
 checkout is absent—as it normally is when building from an sdist—CMake fetches
-the public `v1.3.0` source archive and verifies its pinned SHA-256
+the public `v1.4.0` source archive and verifies its pinned SHA-256
 before compiling it into the extension. Set `TAIYIN_SOURCE_DIR` explicitly to
 develop against another local C++ checkout.
 
@@ -363,7 +363,7 @@ files or directories through `source_paths=[...]`. The source-tree test suite
 may deliberately select a DE441 fixture to keep fixed numeric oracles
 independent of the default package's route priority. In Taiyin Ephemeris
 1.4.0 source checkouts, this fixture lives at `tests/data/de441-600y`;
-the tests also recognize the older layout when using the pinned 1.3.0 core.
+the tests also recognize the older layout when using older 1.3.0 checkouts.
 These test data are not part of the Python wheel.
 
 ### Windows compiler policy

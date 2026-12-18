@@ -8,11 +8,11 @@ find_package(pybind11 CONFIG REQUIRED)
 # Keep this revision in lockstep with the base Python package.  During
 # monorepo development the adjacent checkout is deliberately preferred; the
 # release pin below identifies the public C++ tag and verified archive.
-set(TAIYIN_CORE_REVISION "85bd24c3b15c29be917f56950ee965195c27089a")
+set(TAIYIN_CORE_REVISION "4aa7c050e1c76813816a49cf077784e92b3be40c")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "319adfa6c0b517ae3809fa1d7d2ed3363367f284fc60a64b9f3861963b469196")
+    "c7741394be0bca4d6755ef5aa8bd386eeaf51954505a248ca8120c87579a6655")
 set(TAIYIN_SOURCE_DIR "" CACHE PATH
     "Optional path to a taiyin-ephemeris C++ source checkout")
 set(_TAIYIN_ADJACENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../taiyin-ephemeris")

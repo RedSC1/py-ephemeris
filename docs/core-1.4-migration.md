@@ -1,6 +1,6 @@
 # Taiyin 1.4.0 integration
 
-This development branch targets the C++ 1.4.0 core across the three Python packages. Isolated builds use the same verified, immutable public source commit `85bd24c3b15c29be917f56950ee965195c27089a`, without requiring a release tag. Local development can use a matching checkout via `TAIYIN_SOURCE_DIR`.
+This development branch targets the C++ 1.4.0 core across the three Python packages. Isolated builds use the same verified, immutable public source commit `4aa7c050e1c76813816a49cf077784e92b3be40c`, which is the published `v1.4.0` tag. Local development can use a matching checkout via `TAIYIN_SOURCE_DIR`.
 
 ```python
 from taiyin import (

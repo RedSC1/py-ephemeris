@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Build all three packages against the published Taiyin C++ 1.4.0 core (C ABI 11).
+- Expose selectable lunar tidal acceleration and Delta-T presets, additional astrology
+  options and explicit precise local eclipse visibility.
+- Ship the refreshed DE442 bundle and retain DE441 test fixtures outside wheels.
+- Inherit the native eclipse, Earth orientation, ephemeris evaluation and boundary fixes.
+
 ## 1.3.0
 
 - Add Equal MC, Vehlow, Sripati, and Meridian houses, plus traditional sidereal
