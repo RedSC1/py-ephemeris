@@ -138,6 +138,7 @@ class SolarEclipseRouteProductPointKind(Enum):
 
 class LocalLunarEclipseVisibilityOption(Enum):
     refraction = 1 << 37
+    preciseVisibility = 1 << 39
 
     @property
     def mask(self):
@@ -147,6 +148,7 @@ class LocalLunarEclipseVisibilityOption(Enum):
 class LocalSolarEclipseVisibilityOption(Enum):
     refraction = 1 << 37
     strictMeteorology = 1 << 32
+    preciseVisibility = 1 << 39
 
     @property
     def mask(self):

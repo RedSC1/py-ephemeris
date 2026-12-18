@@ -223,6 +223,14 @@ def test_traditional_sidereal_houses_keep_whole_sign_boundary(house_ctx):
     assert whole_tt.cuspLongitudesRadians == pytest.approx(whole_ut1.cuspLongitudesRadians)
     assert whole_tt.ascendantRadians == pytest.approx(whole_ut1.ascendantRadians, abs=1e-6)
 
+    fixed, _ = astrology.sidereal_houses_at_tt(
+        tt, system=taiyin.HouseSystem.meridian, ayanamsha=taiyin.Ayanamsha.lahiri,
+        reference_plane=taiyin.SiderealReferencePlane.meanEclipticJ2000)
+    assert len(fixed.cuspLongitudesRadians) == 12
+    with pytest.raises(ValueError):
+        astrology.sidereal_houses_at_tt(
+            tt, reference_plane=taiyin.SiderealReferencePlane.meanEclipticAtEpoch)
+
 
 def test_geometric_placement_keeps_legacy_longitude_helper(house_ctx):
     astrology = house_ctx.astrology

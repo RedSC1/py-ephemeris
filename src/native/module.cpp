@@ -3933,6 +3933,13 @@ PYBIND11_MODULE(_native, module) {
         })
         .def("set_eclipse_models", [](NativeCalcContext& context,int shadow_model_id,
                                          int moon_radius_model_id) {
+            taiyin::dispatch::EclipseShadowModelEntry shadow;
+            taiyin::dispatch::EclipseMoonRadiusModelEntry moon;
+            if (!taiyin::dispatch::find_eclipse_shadow_model(shadow_model_id,&shadow)
+                || !taiyin::dispatch::find_eclipse_moon_radius_model(moon_radius_model_id,&moon)) {
+                require_ok(taiyin::TAIYIN_ERROR_INVALID_ARGUMENT,
+                    "ContextConfiguration.set_eclipse_models");
+            }
             require_ok(taiyin::runtime::native_context_set_eclipse_shadow_model(&context,shadow_model_id),
                 "ContextConfiguration.set_eclipse_models.shadow");
             require_ok(taiyin::runtime::native_context_set_eclipse_moon_radius_model(&context,moon_radius_model_id),
@@ -3968,6 +3975,16 @@ PYBIND11_MODULE(_native, module) {
             require_ok(taiyin::runtime::native_context_set_delta_t_model(
                 &context,model_id,family_id),"Time.set_delta_t_model");
         })
+        .def("set_lunar_tidal_acceleration", [](NativeCalcContext& context,int mode,double value) {
+            require_ok(taiyin::runtime::native_context_set_lunar_tidal_acceleration(
+                &context,taiyin::LunarTidalAcceleration(
+                    static_cast<taiyin::LunarTidalAccelerationMode>(mode),value)),
+                "Time.set_lunar_tidal_acceleration");
+        })
+        .def("set_lunar_tidal_acceleration_model", [](NativeCalcContext& context,int model_id) {
+            require_ok(taiyin::runtime::native_context_set_lunar_tidal_acceleration_model(
+                &context,model_id),"Time.set_lunar_tidal_acceleration_model");
+        })
         .def("scales_from_utc", [](const NativeCalcContext& context,
                                       const taiyin::CalendarDateTime& utc,
                                       bool validate_calendar_fields) {
@@ -3976,12 +3993,8 @@ PYBIND11_MODULE(_native, module) {
                 context.record_status(status, "Time.scales_from_utc", 0u);
                 require_ok(status, "Time.scales_from_utc");
             }
-            taiyin::TimeScaleOptions options = taiyin::default_time_scale_options();
-            options.allow_utc_out_of_range_estimate =
-                context.allow_utc_out_of_range_estimate;
-            options.tdb_model_id = context.model_context.tdb_model_id;
-            options.delta_t_model_id = context.delta_t_model_id;
-            options.ephemeris_family_id = context.ephemeris_family_id;
+            const taiyin::TimeScaleOptions options =
+                taiyin::runtime::native_context_time_scale_options(context);
             taiyin::PreciseTimeScales scales;
             taiyin::TimeScaleDiagnostic diagnostic;
             const bool ok = call_native_without_gil([&]() {
@@ -4540,20 +4553,22 @@ PYBIND11_MODULE(_native, module) {
             return house_result_to_dict(value);
         })
         .def("sidereal_houses_at_ut1", [](const NativeCalcContext& context, const SplitJulianDate& jd_ut1,
-                                            int system_id, int ayanamsha_id, uint64_t flags) {
+                                            int system_id, int ayanamsha_id, uint64_t flags, py::object reference_epoch) {
             taiyin::astrology::HouseResult value;
+            const SplitJulianDate reference = optional_split_julian_date(reference_epoch);
             require_ok(call_native_without_gil([&]() {
-                return taiyin::astrology::calc_sidereal_houses_ut(
-                    &context, jd_ut1, system_id, ayanamsha_id, flags, &value);
+                return taiyin::astrology::calc_sidereal_houses_ut_ex(
+                    &context, jd_ut1, system_id, ayanamsha_id, flags, reference, &value);
             }), "Astrology.sidereal_houses_at_ut1");
             return house_result_to_dict(value);
         })
         .def("sidereal_houses_at_tt", [](const NativeCalcContext& context, const SplitJulianDate& jd_tt,
-                                           int system_id, int ayanamsha_id, uint64_t flags) {
+                                           int system_id, int ayanamsha_id, uint64_t flags, py::object reference_epoch) {
             taiyin::astrology::HouseResult value;
+            const SplitJulianDate reference = optional_split_julian_date(reference_epoch);
             require_ok(call_native_without_gil([&]() {
-                return taiyin::astrology::calc_sidereal_houses_tt(
-                    &context, jd_tt, system_id, ayanamsha_id, flags, &value);
+                return taiyin::astrology::calc_sidereal_houses_tt_ex(
+                    &context, jd_tt, system_id, ayanamsha_id, flags, reference, &value);
             }), "Astrology.sidereal_houses_at_tt");
             return house_result_to_dict(value);
         })
@@ -4827,6 +4842,10 @@ PYBIND11_MODULE(_native, module) {
         return result;
     }, py::arg("context"), py::arg("target_id"), py::arg("jd_tdb"), py::arg("jd_tt"), py::arg("flags") = 0);
 
+    module.def("register_lunar_tidal_acceleration", [](int model_id, double value) {
+        require_ok(taiyin::dispatch::register_lunar_tidal_acceleration(model_id,value),
+            "Time.register_lunar_tidal_acceleration");
+    });
     module.def("register_custom_ayanamsha", [](int model_id, py::function evaluator,
                                                  int reference_precession_model) {
         auto state = std::make_shared<AyanamshaRegistrationState>();

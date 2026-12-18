@@ -111,6 +111,7 @@ class PrecessionModel(Enum):
     iau2006 = 1
     iau1976 = 2
     newcomb1895 = 3
+    iau2000 = 4
 
     @property
     def id(self):
@@ -132,6 +133,7 @@ class SiderealReferencePlane(Enum):
     meanEclipticAtEpoch = (1 << 32, True)
     solarSystemInvariable = (1 << 33, True)
     meanEclipticJ2000 = (1 << 34, False)
+    referenceEclipticOfDate = (1 << 38, False)
 
     def __init__(self, mask, requires_reference_epoch):
         self._mask = mask
@@ -481,27 +483,39 @@ class AstrologyApi:
         self, ut1, *, system: HouseSystemModel = HouseSystem.porphyry,
         ayanamsha: AyanamshaModel = Ayanamsha.faganBradley,
         precession_policy=SiderealPrecessionPolicy.compensateToReference,
+        reference_plane=SiderealReferencePlane.meanEclipticOfDate,
+        reference_epoch=None,
     ):
         """Calculate traditional sidereal cusps using the context observer.
 
         Cusp and chart longitudes are sidereal; ARMC stays equatorial.
         """
         return self._sidereal_houses(
-            "sidereal_houses_at_ut1", ut1, system, ayanamsha, precession_policy)
+            "sidereal_houses_at_ut1", ut1, system, ayanamsha, precession_policy,
+            reference_plane, reference_epoch)
 
     def sidereal_houses_at_tt(
         self, tt, *, system: HouseSystemModel = HouseSystem.porphyry,
         ayanamsha: AyanamshaModel = Ayanamsha.faganBradley,
         precession_policy=SiderealPrecessionPolicy.compensateToReference,
+        reference_plane=SiderealReferencePlane.meanEclipticOfDate,
+        reference_epoch=None,
     ):
         """Calculate traditional sidereal cusps at TT using the context's Delta-T."""
         return self._sidereal_houses(
-            "sidereal_houses_at_tt", tt, system, ayanamsha, precession_policy)
+            "sidereal_houses_at_tt", tt, system, ayanamsha, precession_policy,
+            reference_plane, reference_epoch)
 
-    def _sidereal_houses(self, method, coordinate, system, ayanamsha, policy):
+    def _sidereal_houses(self, method, coordinate, system, ayanamsha, policy, plane, epoch):
+        if plane.requires_reference_epoch != (epoch is not None):
+            raise ValueError("{} {} a reference_epoch".format(
+                plane.name, "requires" if plane.requires_reference_epoch else "does not accept"))
+        if epoch is not None and not isinstance(epoch, SiderealReferenceEpoch):
+            raise TypeError("reference_epoch must be SiderealReferenceEpoch")
+        flags = policy.mask | plane.mask | ((1 << 35) if epoch is not None and epoch.is_ut1 else 0)
         return self._context._operation_result(_houses(self._context._call_native_operation(
             "Astrology." + method, method, coordinate, _model_id(system),
-            _model_id(ayanamsha), policy.mask)))
+            _model_id(ayanamsha), flags, None if epoch is None else epoch.coordinate)))
 
     def house_position_of(self, houses, ecliptic_longitude_radians):
         """Interpolate a longitude between cusps in the same zodiac."""

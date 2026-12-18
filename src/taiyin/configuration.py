@@ -42,6 +42,36 @@ class AstroModelConfig:
     frame_route_id: int = 0
 
 
+class NutationModel(Enum):
+    iau2000B = 0
+    iau2000A = 1
+    iau1980 = 2
+
+    @property
+    def id(self): return self.value
+
+
+# These IDs describe the components reported by the heliacal profile.
+class HeliacalExtinctionModel(Enum):
+    belokrylov2011 = 0
+    schaefer2000 = 1
+
+
+class HeliacalTwilightModel(Enum):
+    belokrylov2011 = 0
+    schaefer1993 = 1
+
+
+class HeliacalMoonlightModel(Enum):
+    none = 0
+    krisciunasSchaefer1991 = 1
+
+
+class HeliacalVisualThresholdModel(Enum):
+    belokrylov2011 = 0
+    hecht1947 = 1
+
+
 class ApparentFlag(Enum):
     lightTime = 1 << 0
     spherical = 1 << 2

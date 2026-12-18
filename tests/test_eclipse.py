@@ -320,9 +320,10 @@ def test_solar_besselian_elements_polynomial_and_evaluation(context):
         | evaluated_two_flags
     ) == taiyin.ResultFlag.none
     assert elements.tHours == 0
-    assert abs(elements.x - 0.15822277776121665) < 1e-9
-    assert abs(elements.y - 0.3044938492945148) < 1e-9
-    assert abs(elements.zeta - 56.410877306293) < 1e-8
+    # Taiyin 1.4.0 uses the corrected light-time/aberration geometry.
+    assert abs(elements.x - 0.15822301820937645) < 1e-9
+    assert abs(elements.y - 0.30449433087247685) < 1e-9
+    assert abs(elements.zeta - 56.41096592495164) < 1e-8
     assert abs(elements.muDegrees - 273.994330026533) < 1e-4
     assert polynomial.degree == 4
     assert len(polynomial.xCoefficients) == 8
