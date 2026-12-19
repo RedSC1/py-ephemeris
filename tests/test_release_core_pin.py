@@ -1,6 +1,7 @@
 """Offline regression checks for CI's native dependency selection."""
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -17,12 +18,20 @@ def fixture_tree(tmp_path: Path) -> Path:
                      "packages/taiyin-ziwei/CMakeLists.txt"):
         destination = tmp_path / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text((ROOT / relative).read_text(encoding="utf-8"), encoding="utf-8")
+        source = (ROOT / relative).read_text(encoding="utf-8")
+        # Exercise validation with a synthetic complete release pin even while
+        # the real public archive does not yet exist.
+        destination.write_text(source.replace('"PENDING"', '"' + 'a' * 64 + '"', 1), encoding="utf-8")
     return tmp_path
 
 
 def test_current_pin():
-    assert MODULE.read_core_pin(ROOT)
+    if re.search(r'set\(\s*TAIYIN_CORE_ARCHIVE_SHA256\s+"PENDING"\s*\)',
+                 (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")):
+        with pytest.raises(ValueError, match="pending publication"):
+            MODULE.read_core_pin(ROOT)
+    else:
+        assert MODULE.read_core_pin(ROOT)
 
 
 def replace_all_revisions(root, replacement):

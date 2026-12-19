@@ -2,7 +2,7 @@
 
 import math
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 
 import pytest
 import taiyin
@@ -12,7 +12,7 @@ import taiyin
 def ctx():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root:
-        source_path = Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
+        source_path = de441_fixture_path(source_root)
         eph = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False)
     else:
         # Installed-wheel tests must exercise the package's own data.
@@ -222,6 +222,14 @@ def test_traditional_sidereal_houses_keep_whole_sign_boundary(house_ctx):
     assert whole_ut1.cuspLongitudeRatesRadiansPerDay == (0.0,) * 12
     assert whole_tt.cuspLongitudesRadians == pytest.approx(whole_ut1.cuspLongitudesRadians)
     assert whole_tt.ascendantRadians == pytest.approx(whole_ut1.ascendantRadians, abs=1e-6)
+
+    fixed, _ = astrology.sidereal_houses_at_tt(
+        tt, system=taiyin.HouseSystem.meridian, ayanamsha=taiyin.Ayanamsha.lahiri,
+        reference_plane=taiyin.SiderealReferencePlane.meanEclipticJ2000)
+    assert len(fixed.cuspLongitudesRadians) == 12
+    with pytest.raises(ValueError):
+        astrology.sidereal_houses_at_tt(
+            tt, reference_plane=taiyin.SiderealReferencePlane.meanEclipticAtEpoch)
 
 
 def test_geometric_placement_keeps_legacy_longitude_helper(house_ctx):

@@ -4,6 +4,8 @@ import json
 import math
 import os
 from pathlib import Path
+
+from core_test_data import de441_fixture_path
 from threading import Event, Thread
 import pytest
 
@@ -130,9 +132,7 @@ def test_native_position_matches_cartesian_state_oracle() -> None:
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run the source-data integration test")
-    source_path = (
-        Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
-    )
+    source_path = de441_fixture_path(source_root)
     eph=taiyin.Ephemeris(source_paths=[str(source_path)],load_packaged_data=False)
     context=eph.create_context()
     context.configuration.set_deflectors(
@@ -441,14 +441,7 @@ def test_four_pillars_with_explicit_ephemeris_source_path() -> None:
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run the source-data integration test")
-    source_path = (
-        Path(source_root)
-        / "data"
-        / "ephemerides"
-        / "opm2"
-        / "major-bodies"
-        / "600y"
-    )
+    source_path = de441_fixture_path(source_root)
     if not source_path.is_dir():
         pytest.skip("Taiyin source-tree ephemeris fixture is unavailable")
     eph = taiyin.Ephemeris(
@@ -624,9 +617,7 @@ def test_context_diagnostics_are_owned_per_context() -> None:
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run the source-data integration test")
-    source_path = (
-        Path(source_root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
-    )
+    source_path = de441_fixture_path(source_root)
     eph = taiyin.Ephemeris(source_paths=[str(source_path)], load_packaged_data=False)
     first = eph.create_context()
     second = eph.create_context()

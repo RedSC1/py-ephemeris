@@ -1,5 +1,5 @@
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 
 import pytest
 
@@ -14,14 +14,7 @@ def context():
     source_root = os.environ.get("TAIYIN_SOURCE_DIR")
     if source_root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run orbital integration tests")
-    source = (
-        Path(source_root)
-        / "data"
-        / "ephemerides"
-        / "opm2"
-        / "major-bodies"
-        / "600y"
-    )
+    source = de441_fixture_path(source_root)
     return taiyin.Ephemeris(
         source_paths=[str(source)], load_packaged_data=False
     ).create_context()

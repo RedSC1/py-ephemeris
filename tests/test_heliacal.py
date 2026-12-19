@@ -1,11 +1,13 @@
 import math,os
 from pathlib import Path
+
+from core_test_data import de441_fixture_path
 import pytest,taiyin
 @pytest.fixture()
 def ctx():
     root=os.environ.get("TAIYIN_SOURCE_DIR")
     if not root:pytest.skip("set TAIYIN_SOURCE_DIR")
-    root=Path(root);e=taiyin.Ephemeris(source_paths=[str(root/"data/ephemerides/opm2/major-bodies/600y")],load_packaged_data=False);e.star_catalog.clear();e.star_catalog.add_tsc1(str(root/"data/stars/catalogs/stars-fixed-traditional.tsc1"))
+    root=Path(root);e=taiyin.Ephemeris(source_paths=[str(de441_fixture_path(root))],load_packaged_data=False);e.star_catalog.clear();e.star_catalog.add_tsc1(str(root/"data/stars/catalogs/stars-fixed-traditional.tsc1"))
     c=e.create_context();c.configuration.set_geocentric_observer(observer_id=399,center_id=399);c.configuration.set_observer_location(taiyin.ObserverLocation(0,0));c.configuration.set_atmosphere_policy((taiyin.AtmospherePolicyFlag.allowStandardFallback,));c.configuration.set_heliacal_visibility_model(taiyin.HeliacalVisibilityModel.schaefer1993);c.configuration.set_route_rule(taiyin.RouteRule.opm2)
     yield c;e.star_catalog.clear();c.close()
 def test_body_and_star_visibility(ctx):

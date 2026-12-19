@@ -24,10 +24,42 @@ class TdbModel(Enum):
 
 class DeltaTModel(Enum):
     estimatedDefault = 0
+    estimatedDe441 = 1
 
 
 class EphemerisFamily(Enum):
     unknown = 0
+    de200 = 200
+    de245 = 245
+    de403 = 403
+    de404 = 404
+    de405 = 405
+    de406 = 406
+    de421 = 421
+    de422 = 422
+    de430 = 430
+    de431 = 431
+    de440 = 440
+    de441 = 441
+    de442 = 442
+
+
+class LunarTidalAccelerationMode(Enum):
+    fromEphemerisFamily = 0
+    unadjusted = 1
+    explicit = 2
+
+
+class LunarTidalAccelerationModel(Enum):
+    de200 = 200
+    de245 = 245
+    de403 = 403
+    de404 = 404
+    de405 = 405
+    de406 = 406
+    de421 = 421
+    de422 = 422
+    de430 = 430
     de431 = 431
     de441 = 441
 
@@ -87,6 +119,27 @@ class Time:
         if not isinstance(model, DeltaTModel) or not isinstance(family, EphemerisFamily):
             raise ValueError("model and family must use their time model enums")
         self._context._native_context.set_delta_t_model(model.value, family.value)
+
+    def set_lunar_tidal_acceleration(self, mode, *, arcsec_per_century2=None):
+        """Set the historical Delta-T tidal convention on this context."""
+        self._context._ensure_open()
+        if not isinstance(mode, LunarTidalAccelerationMode):
+            raise TypeError("mode must be LunarTidalAccelerationMode")
+        if (mode is LunarTidalAccelerationMode.explicit) != (arcsec_per_century2 is not None):
+            raise ValueError("explicit mode requires a tidal acceleration; other modes do not accept one")
+        self._context._native_context.set_lunar_tidal_acceleration(
+            mode.value, 0.0 if arcsec_per_century2 is None else arcsec_per_century2)
+
+    def set_lunar_tidal_acceleration_model(self, model):
+        """Select a built-in or registered numeric tidal model without changing the route."""
+        self._context._ensure_open()
+        model_id = model.value if isinstance(model, LunarTidalAccelerationModel) else model
+        self._context._native_context.set_lunar_tidal_acceleration_model(model_id)
+
+    @staticmethod
+    def register_lunar_tidal_acceleration(model_id: int, arcsec_per_century2: float):
+        """Register an immutable custom tidal acceleration under an unused ID >= 1000."""
+        _native.register_lunar_tidal_acceleration(model_id, arcsec_per_century2)
 
     def tt_to_tdb(self, tt, model: Optional[TdbModel] = None):
         self._context._ensure_open()

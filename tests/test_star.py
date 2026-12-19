@@ -1,12 +1,14 @@
 import math, os
 from pathlib import Path
+
+from core_test_data import de441_fixture_path
 import pytest, taiyin
 
 @pytest.fixture()
 def star_env():
     root=os.environ.get("TAIYIN_SOURCE_DIR")
     if not root: pytest.skip("set TAIYIN_SOURCE_DIR")
-    root=Path(root); source=root/"data/ephemerides/opm2/major-bodies/600y"; catalog=root/"data/stars/catalogs/stars-fixed-traditional.tsc1"
+    root=Path(root); source=de441_fixture_path(root); catalog=root/"data/stars/catalogs/stars-fixed-traditional.tsc1"
     engine=taiyin.Ephemeris(source_paths=[str(source)],load_packaged_data=False); engine.star_catalog.clear(); engine.star_catalog.add_tsc1(str(catalog))
     context=engine.create_context(); context.configuration.set_geocentric_observer(observer_id=399,center_id=399); context.configuration.set_route_rule(taiyin.RouteRule.opm2)
     yield engine,context,catalog

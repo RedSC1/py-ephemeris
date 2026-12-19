@@ -1,7 +1,7 @@
 """Visibility API regressions against the OPM2 source fixture."""
 
 import os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 
 import pytest
 import taiyin
@@ -12,7 +12,7 @@ def ctx():
     root = os.environ.get("TAIYIN_SOURCE_DIR")
     if root is None:
         pytest.skip("set TAIYIN_SOURCE_DIR to run visibility integration tests")
-    source = Path(root) / "data" / "ephemerides" / "opm2" / "major-bodies" / "600y"
+    source = de441_fixture_path(root)
     context = taiyin.Ephemeris(source_paths=[str(source)], load_packaged_data=False).create_context()
     context.configuration.set_geocentric_observer(observer_id=taiyin.Body.earth.id, center_id=taiyin.Body.earth.id)
     context.configuration.set_observer_location(taiyin.ObserverLocation(116.3833, 39.9167, 50.0))

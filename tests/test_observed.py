@@ -1,12 +1,12 @@
 import math, os
-from pathlib import Path
+from core_test_data import de441_fixture_path
 import pytest, taiyin
 
 @pytest.fixture()
 def ctx():
     root=os.environ.get("TAIYIN_SOURCE_DIR")
     if not root: pytest.skip("set TAIYIN_SOURCE_DIR")
-    path=Path(root)/"data"/"ephemerides"/"opm2"/"major-bodies"/"600y"
+    path=de441_fixture_path(root)
     c=taiyin.Ephemeris(source_paths=[str(path)],load_packaged_data=False).create_context()
     c.configuration.set_geocentric_observer(observer_id=399,center_id=399); c.configuration.set_route_rule(taiyin.RouteRule.opm2)
     yield c; c.close()

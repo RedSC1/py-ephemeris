@@ -8,14 +8,14 @@ find_package(pybind11 CONFIG REQUIRED)
 # Bind the C++ API directly. Local development prefers the adjacent checkout;
 # isolated source builds fetch the exact public core revision used by this release.
 # Exact public source release, shared by all three Python packages.
-set(TAIYIN_CORE_REVISION "v1.3.0")
+set(TAIYIN_CORE_REVISION "4aa7c050e1c76813816a49cf077784e92b3be40c")
 set(
     TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz"
 )
 set(
     TAIYIN_CORE_ARCHIVE_SHA256
-    "bd26646e939381eeb5f7e4cf0f2d8b325fad33229bd2d87cf3ba46d5056bb2aa"
+    "c7741394be0bca4d6755ef5aa8bd386eeaf51954505a248ca8120c87579a6655"
 )
 set(
     TAIYIN_SOURCE_DIR
@@ -49,6 +49,9 @@ if(TAIYIN_SOURCE_DIR)
         EXCLUDE_FROM_ALL
     )
 else()
+    if(TAIYIN_CORE_ARCHIVE_SHA256 STREQUAL "PENDING")
+        message(FATAL_ERROR "Taiyin v1.4.0 public archive is not pinned yet; set TAIYIN_SOURCE_DIR to the matching local checkout.")
+    endif()
     include(FetchContent)
     if(POLICY CMP0135)
         cmake_policy(SET CMP0135 NEW)

@@ -27,6 +27,8 @@ def read_core_pin(root: Path) -> str:
             raise ValueError(
                 f"{relative}: release core revision must be a version tag or full commit SHA"
             )
+        if checksum == "PENDING":
+            raise ValueError(f"{relative}: public core archive pin is pending publication")
         if not re.fullmatch(r"[0-9a-f]{64}", checksum):
             raise ValueError(f"{relative}: invalid core archive SHA-256")
         pins.append(tuple(values))

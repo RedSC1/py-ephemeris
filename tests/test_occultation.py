@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from core_test_data import de441_fixture_path
+
 import pytest
 
 import taiyin
@@ -18,7 +20,7 @@ def engine_and_context():
     root = Path(source_root)
     engine = taiyin.Ephemeris(
         source_paths=[
-            str(root / "data/ephemerides/opm2/major-bodies/600y")
+            str(de441_fixture_path(root))
         ],
         load_packaged_data=False,
     )
