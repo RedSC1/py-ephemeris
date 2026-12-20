@@ -4,6 +4,16 @@ import pytest
 import taiyin
 
 
+def test_core_141_future_delta_t():
+    eph = taiyin.Ephemeris(load_packaged_data=False)
+    context = eph.create_context()
+    for year, expected in ((2000, 63.8285276), (2027, 69.3090088)):
+        scales, _ = context.time.estimated_scales_from_ut1(
+            taiyin.AstroDateTime(year, 1, 1)
+        )
+        assert math.isclose(scales.delta_t_seconds, expected, rel_tol=0, abs_tol=1e-9)
+
+
 def test_tidal_acceleration_custom_preset_and_context_isolation():
     eph = taiyin.Ephemeris(load_packaged_data=False)
     first = eph.create_context()

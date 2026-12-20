@@ -50,9 +50,9 @@ print(f"农历（北京时间 4 月 9 日）： {lunar_date}")
 
 | 主星数据路线 | 大致覆盖 | 怎么用 | 实测方向误差 |
 | --- | --- | --- | --- |
-| [内置半解析模型](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/doc_cn/semi_analytic_ephemeris.md) | 天文年 −6000 至 +10000 | 没有更高优先级的可用星历时回退，无需下载 | 1600–2200 年对照 DE441：水星至海王星日心 **0.0132–0.0364″ RMS**，月球地心 **0.129″ RMS** |
-| [DE442 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证) | 约 1550–2650 年 | 1.4.0 wheel 随包自带 | 相对原始 DE442，采样最大误差：地心 **0.000368″**、日心 **0.000201″** |
-| [全量 DE441 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2) | 约公元前 13,200 年至公元 17,191 年 | 单独下载 | [地心采样最大误差](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.0/doc_cn/ephemeris_data_packages.md#相对-de441-的全量精度验证) **0.000379″**，相对原始 DE441 |
+| [内置半解析模型](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/doc_cn/semi_analytic_ephemeris.md) | 天文年 −6000 至 +10000 | 没有更高优先级的可用星历时回退，无需下载 | 1600–2200 年对照 DE441：水星至海王星日心 **0.0132–0.0364″ RMS**，月球地心 **0.129″ RMS** |
+| [DE442 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/doc_cn/ephemeris_data_packages.md#随附-de442-精度验证) | 约 1550–2650 年 | 1.4.1 wheel 随包自带 | 相对原始 DE442，采样最大误差：地心 **0.000368″**、日心 **0.000201″** |
+| [全量 DE441 压缩星历（OPM2）](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2) | 约公元前 13,200 年至公元 17,191 年 | 单独下载 | [地心采样最大误差](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/doc_cn/ephemeris_data_packages.md#相对-de441-的全量精度验证) **0.000379″**，相对原始 DE441 |
 | 原始 JPL BSP/SPK | 以具体文件为准 | 自行加载 | 直接求值，不经过 OPM2 压缩 |
 
 这里比较的是几何方向误差。半解析列的是现代区间的均方根误差（RMS），
@@ -74,7 +74,7 @@ print(f"农历（北京时间 4 月 9 日）： {lunar_date}")
 
 wheel 还带部分小行星 OPM2 数据以及土星、天王星形心修正。
 
-1.4.0 使用 Taiyin C++ 1.4.0 内核，并随包提供新版 DE442 数据。
+1.4.1 使用 Taiyin C++ 1.4.1 内核，并随包提供新版 DE442 数据。
 见[变更记录](CHANGELOG.md)和[兼容性说明](docs_cn/index.md#兼容性说明)。
 
 ## 更多例子

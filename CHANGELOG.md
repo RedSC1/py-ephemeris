@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- Build all three packages against Taiyin C++ 1.4.1 (C ABI 11), inheriting
+  corrected solar eclipse map geometry, future ΔT prediction and UTC civil
+  calendar day boundaries. Bundled DE442 data is unchanged.
+
 ## 1.4.0
 
 - Build all three packages against the published Taiyin C++ 1.4.0 core (C ABI 11).

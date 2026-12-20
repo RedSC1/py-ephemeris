@@ -8,11 +8,11 @@ find_package(pybind11 CONFIG REQUIRED)
 # Keep this revision in lockstep with the base Python package.  During
 # monorepo development the adjacent checkout is deliberately preferred; the
 # release pin below identifies the public C++ tag and verified archive.
-set(TAIYIN_CORE_REVISION "4aa7c050e1c76813816a49cf077784e92b3be40c")
+set(TAIYIN_CORE_REVISION "c8d14c88e2198f5457157cb1c69fa448b807c8b8")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "c7741394be0bca4d6755ef5aa8bd386eeaf51954505a248ca8120c87579a6655")
+    "0db34eb14896b7e2cd43811886c766fbc459ddaa930c61bc04bea0ccecc8518a")
 set(TAIYIN_SOURCE_DIR "" CACHE PATH
     "Optional path to a taiyin-ephemeris C++ source checkout")
 set(_TAIYIN_ADJACENT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../taiyin-ephemeris")
@@ -35,7 +35,7 @@ if(TAIYIN_SOURCE_DIR)
     set(_TAIYIN_CORE_SOURCE_DIR "${TAIYIN_SOURCE_DIR}")
 else()
     if(TAIYIN_CORE_ARCHIVE_SHA256 STREQUAL "PENDING")
-        message(FATAL_ERROR "Taiyin v1.4.0 public archive is not pinned yet; set TAIYIN_SOURCE_DIR to the matching local checkout.")
+        message(FATAL_ERROR "Taiyin v1.4.1 public archive is not pinned yet; set TAIYIN_SOURCE_DIR to the matching local checkout.")
     endif()
     include(FetchContent)
     if(POLICY CMP0135)
