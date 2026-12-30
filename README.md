@@ -53,9 +53,9 @@ Chinese lunar date (April 9 in China): 2024-03-01
 
 | Planetary source | Major-body coverage | How to get it | Measured angular error |
 | --- | --- | --- | --- |
-| [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
-| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled in 1.4.1 | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000201″** heliocentric |
-| [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.000379″** geocentric |
+| [Built-in semi-analytical model](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.6.0/docs/semi_analytic_ephemeris.md) | Approx. astronomical years −6000 to +10000 | Fallback when no higher-priority source covers the request | In 1600–2200 vs DE441: **0.0132–0.0364″ RMS** for Mercury through Neptune (heliocentric), **0.129″ RMS** for the Moon (geocentric) |
+| [DE442 OPM2](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.6.0/docs/ephemeris_data_packages.md#bundled-de442-validation) | Approx. 1550–2650 | Bundled in 1.6.0 | Sampled maximum vs original DE442: **0.000368″** geocentric, **0.000201″** heliocentric |
+| [Full-range DE441 OPM2](https://github.com/RedSC1/taiyin-ephemeris/releases/tag/opm2-de441-full-v2) | Approx. 13,200 BCE to 17,191 CE | Separate download | [Sampled maximum](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.6.0/docs/ephemeris_data_packages.md#full-range-validation-against-de441) vs original DE441: **0.000379″** geocentric |
 | Original JPL BSP/SPK | Depends on the kernel | Supply a kernel | Evaluated directly; no OPM2 compression step |
 
 These are geometric direction metrics, not accuracy bounds for final
@@ -69,10 +69,10 @@ for body-specific and long-range results.
 - **House cusps:** Release 1.1.0 includes Whole Sign, Equal, Porphyry,
   Placidus, Koch, Regiomontanus, Campanus, Alcabitius, Polich/Page, and Morinus.
   Version 1.3.0 adds Equal MC, Vehlow, Sripati, and Meridian (**14 total**).
-- **Astrology in 1.3.0:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/docs/astrology_houses.md#sidereal-house-cusps)
+- **Astrology in 1.3.0:** [sidereal house cusps](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.6.0/docs/astrology_houses.md#sidereal-house-cusps)
   and **nine built-in ayanamshas**, including Lahiri, Fagan/Bradley, True Chitra,
   True Revati, True Pushya, and True Mula.
-  [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.4.1/docs/astrology_houses.md#geometric-house-placement)
+  [Geometric house placement](https://github.com/RedSC1/taiyin-ephemeris/blob/v1.6.0/docs/astrology_houses.md#geometric-house-placement)
   is available for **eight** systems, separately from longitude-only placement.
   Morinus uses its equatorial grid without the target’s ecliptic latitude.
 - **[Lite fixed-star catalog](docs/guides/fixed-stars.md):** **2,057 entries, 12,242 aliases**, about
@@ -83,7 +83,7 @@ for body-specific and long-range results.
 The wheel also includes selected asteroid files and Saturn/Uranus
 center-of-body corrections.
 
-Version 1.4.1 uses Taiyin C++ 1.4.1 and includes the refreshed DE442 bundle.
+Version 1.6.0 uses Taiyin C++ 1.6.0 and includes the refreshed DE442 bundle.
 See the [changelog](CHANGELOG.md) and [compatibility policy](docs/api.md#compatibility-policy).
 
 ## More examples
@@ -330,7 +330,7 @@ are available for [BaZi](docs/examples/bazi_extension.md) and
 
 Source builds prefer a Taiyin C++ checkout next to this repository. If that
 checkout is absent—as it normally is when building from an sdist—CMake fetches
-the public `v1.4.1` source archive and verifies its pinned SHA-256
+the public `v1.6.0` source archive and verifies its pinned SHA-256
 before compiling it into the extension. Set `TAIYIN_SOURCE_DIR` explicitly to
 develop against another local C++ checkout.
 
@@ -362,7 +362,7 @@ Optional or user-provided solar-system shards can additionally be supplied as
 files or directories through `source_paths=[...]`. The source-tree test suite
 may deliberately select a DE441 fixture to keep fixed numeric oracles
 independent of the default package's route priority. In Taiyin Ephemeris
-1.4.1 source checkouts, this fixture lives at `tests/data/de441-600y`;
+1.6.0 source checkouts, this fixture lives at `tests/data/de441-600y`;
 the tests also recognize the older layout when using older 1.3.0 checkouts.
 These test data are not part of the Python wheel.
 
@@ -396,6 +396,34 @@ only creates a structured `LunarDate`. Month existence and the actual 29/30-day
 limit remain native Chinese-calendar responsibilities. Invalid names, absent
 leap months, and days outside the selected month's length raise `ValueError`;
 ephemeris coverage and runtime failures remain runtime errors.
+
+## Chinese calendar day boundary
+
+For a fixed offset, `utcBoundaryEndJd` is a UTC Julian date. The first local
+midnight at or after it starts UT1-based days, with the same offset. Omit it
+for the core default or use `math.inf` to keep UTC. Custom ΔT does not move the
+cutoff. Pre-1972 dates and mean-solar meridians still use UT1. This does not
+change general time conversions. The Python factory keyword is `utc_boundary_end_jd`.
+
+```python
+config = taiyin.ChineseCalendarConfig.local_astronomical_utc_offset(
+    480, utc_boundary_end_jd=2792453.0
+)
+```
+
+## Leap seconds and Hamburg hypothetical planets
+
+`UtcDateTime(57753, 86400500000000)` denotes 2016-12-31 23:59:60.5 UTC
+(MJD and nanoseconds of day). Convert to TT with `UtcDateTime.from_calendar(AstroDateTime(2016, 12, 31, 23, 59, 60.5)).to_tt()` and back with
+`UtcDateTime.from_tt(tt)`. TAI has matching methods. Physical conversions validate against
+the leap table starting in 1972; they do not estimate leap labels via UT1.
+
+Download the optional [eight-orbit catalog](https://github.com/RedSC1/taiyin-ephemeris/tree/v1.6.0/extras/hamburg-neely) and call
+`runtime.add_source_path("hamburg-neely.tkc1")` before creating a context.
+Use `HamburgPlanet.cupido` and the other preset IDs. Only the catalog is
+needed for heliocentric geometric positions. For geocentric apparent
+positions also load a JPL DE BSP covering Sun and Earth and retain AUTO routing.
+
 
 ## License
 

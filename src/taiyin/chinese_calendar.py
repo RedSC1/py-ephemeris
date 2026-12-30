@@ -3,6 +3,7 @@
 import math
 from dataclasses import dataclass
 from enum import Enum
+from typing import Optional
 
 from . import _native
 from .ganzhi import Ganzhi, GanzhiFourPillars, GanzhiRatHourMode
@@ -36,8 +37,16 @@ class ChineseCalendarConfig:
     )
     utcOffsetMinutes: int = 480
     calendarMeridianDegrees: float = 0.0
+    # UTC Julian date; None uses the core default, +inf keeps UTC.
+    utcBoundaryEndJd: Optional[float] = None
 
     def __post_init__(self):
+        cutoff = self.utcBoundaryEndJd
+        if cutoff is not None and (
+            isinstance(cutoff, bool) or not isinstance(cutoff, (float, int))
+            or not cutoff > -math.inf
+        ):
+            raise ValueError("utcBoundaryEndJd must be finite or positive infinity")
         if not isinstance(self.mode, ChineseCalendarMode):
             raise TypeError("mode must be ChineseCalendarMode")
         if not isinstance(
@@ -71,25 +80,34 @@ class ChineseCalendarConfig:
             )
 
     @classmethod
-    def china_standard_astronomical(cls, utc_offset_minutes: int = 480):
+    def china_standard_astronomical(
+        cls, utc_offset_minutes: int = 480, *, utc_boundary_end_jd: Optional[float] = None
+    ):
         return cls(
             mode=ChineseCalendarMode.chinaStandardAstronomical,
             utcOffsetMinutes=utc_offset_minutes,
+            utcBoundaryEndJd=utc_boundary_end_jd,
         )
 
     @classmethod
-    def historical_china(cls, utc_offset_minutes: int = 480):
+    def historical_china(
+        cls, utc_offset_minutes: int = 480, *, utc_boundary_end_jd: Optional[float] = None
+    ):
         return cls(
             mode=ChineseCalendarMode.chinaStandardHistorical,
             dayBoundaryMode=ChineseCalendarDayBoundaryMode.fixedUtcOffset,
             utcOffsetMinutes=utc_offset_minutes,
+            utcBoundaryEndJd=utc_boundary_end_jd,
         )
 
     @classmethod
-    def local_astronomical_utc_offset(cls, utc_offset_minutes: int):
+    def local_astronomical_utc_offset(
+        cls, utc_offset_minutes: int, *, utc_boundary_end_jd: Optional[float] = None
+    ):
         return cls(
             mode=ChineseCalendarMode.localAstronomical,
             utcOffsetMinutes=utc_offset_minutes,
+            utcBoundaryEndJd=utc_boundary_end_jd,
         )
 
     @classmethod
@@ -97,12 +115,14 @@ class ChineseCalendarConfig:
         cls,
         longitude_degrees: float,
         utc_offset_minutes: int = 480,
+        *, utc_boundary_end_jd: Optional[float] = None,
     ):
         """Use a meridian day boundary with an independent civil clock."""
         return cls(
             mode=ChineseCalendarMode.localAstronomical,
             dayBoundaryMode=ChineseCalendarDayBoundaryMode.meanSolarMeridian,
             utcOffsetMinutes=utc_offset_minutes,
+            utcBoundaryEndJd=utc_boundary_end_jd,
             calendarMeridianDegrees=longitude_degrees,
         )
 
@@ -247,6 +267,7 @@ class ChineseCalendarContext:
             config.dayBoundaryMode.value,
             config.utcOffsetMinutes,
             config.calendarMeridianDegrees,
+            config.utcBoundaryEndJd,
         )
         self._closed = False
 

@@ -1,9 +1,26 @@
 """Position and Cartesian-state models for :class:`taiyin.EphemerisContext`."""
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, IntEnum
 
 from .result_flags import ResultFlag
+
+
+class HamburgPlanet(IntEnum):
+    """Targets in the optional hamburg-neely.tkc1 catalog (not NAIF IDs)."""
+
+    cupido = 2100000000
+    hades = 2100000001
+    zeus = 2100000002
+    kronos = 2100000003
+    apollon = 2100000004
+    admetos = 2100000005
+    vulkanus = 2100000006
+    poseidon = 2100000007
+
+    @property
+    def id(self):
+        return self.value
 
 
 class Body(Enum):

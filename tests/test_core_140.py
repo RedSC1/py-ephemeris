@@ -4,10 +4,10 @@ import pytest
 import taiyin
 
 
-def test_core_141_future_delta_t():
+def test_core_160_future_delta_t():
     eph = taiyin.Ephemeris(load_packaged_data=False)
     context = eph.create_context()
-    for year, expected in ((2000, 63.8285276), (2027, 69.3090088)):
+    for year, expected in ((2000, 63.8285276), (2027, 69.3090088), (2100, 95.94877435888071)):
         scales, _ = context.time.estimated_scales_from_ut1(
             taiyin.AstroDateTime(year, 1, 1)
         )

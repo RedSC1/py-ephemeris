@@ -6,11 +6,11 @@ find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 
 # Exact public source release; keep all three packages in lockstep.
-set(TAIYIN_CORE_REVISION "c8d14c88e2198f5457157cb1c69fa448b807c8b8")
+set(TAIYIN_CORE_REVISION "35becb034b781a9220e8ecbfbc4e96503c24bb5f")
 set(TAIYIN_CORE_ARCHIVE_URL
     "https://github.com/RedSC1/taiyin-ephemeris/archive/${TAIYIN_CORE_REVISION}.tar.gz")
 set(TAIYIN_CORE_ARCHIVE_SHA256
-    "0db34eb14896b7e2cd43811886c766fbc459ddaa930c61bc04bea0ccecc8518a")
+    "123049ee704fffc9cf274d885871eeeeac4f346021bbab6b644f2b3849a8077e")
 set(
     TAIYIN_SOURCE_DIR
     ""
@@ -41,7 +41,7 @@ if(TAIYIN_SOURCE_DIR)
     set(_TAIYIN_CORE_SOURCE_DIR "${TAIYIN_SOURCE_DIR}")
 else()
     if(TAIYIN_CORE_ARCHIVE_SHA256 STREQUAL "PENDING")
-        message(FATAL_ERROR "Taiyin v1.4.1 public archive is not pinned yet; set TAIYIN_SOURCE_DIR to the matching local checkout.")
+        message(FATAL_ERROR "Taiyin v1.6.0 public archive is not pinned yet; set TAIYIN_SOURCE_DIR to the matching local checkout.")
     endif()
     include(FetchContent)
     if(POLICY CMP0135)
