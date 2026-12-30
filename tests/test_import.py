@@ -10,8 +10,33 @@ from threading import Event, Thread
 import pytest
 
 
+def test_utc_label():
+    for mjd, ns in [(57753, 86399999999999), (57753, 86400123456789),
+                    (57753, 86400999999999), (57754, 0)]:
+        label = taiyin.UtcDateTime(mjd, ns)
+        for back in (taiyin.UtcDateTime.from_calendar(label.calendar_parts()),
+                     taiyin.UtcDateTime.from_tai(label.to_tai()),
+                     taiyin.UtcDateTime.from_tt(label.to_tt())):
+            assert (back.mjd, back.nanos_of_day) == (mjd, ns)
+    with pytest.raises(ValueError):
+        taiyin.UtcDateTime(57754, 86400000000000).to_tt()
+
+
+def test_hamburg_catalog():
+    path = Path(__file__).parent / "hamburg-neely.tkc1"
+    runtime = taiyin.Ephemeris(source_paths=[path], load_packaged_data=False)
+    with runtime.create_context() as ctx:
+        ctx.configuration.set_geocentric_observer(observer_id=10, center_id=10)
+        for target in taiyin.HamburgPlanet:
+            values, _ = ctx.position.at_tt(target, taiyin.JulianDate(2451545, 0),
+                flags=[taiyin.PositionFlag.truepos, taiyin.PositionFlag.speed])
+            assert len(values) == 6 and all(map(math.isfinite, values))
+            if target == taiyin.HamburgPlanet.cupido:
+                assert abs(values[0] - 243.0830464050985) < 1e-8
+
+
 def test_native_module_imports() -> None:
-    assert taiyin.__version__ == "1.1.0"
+    assert taiyin.__version__ == "1.6.0"
     assert taiyin.binding_backend() == "pybind11"
     assert taiyin.Body.phobos.id == 401
     assert taiyin.Body.io.id == 501
@@ -313,6 +338,30 @@ def test_chinese_calendar_context_has_legacy_parent_shape() -> None:
     assert context.create_chinese_calendar(
         taiyin.ChineseCalendarConfig.local_astronomical_utc_offset(540)
     ).config.utcOffsetMinutes == 540
+
+
+def test_calendar_utc_boundary_end_jd() -> None:
+    # The built-in semi-analytic route is registered with the packaged data.
+    eph = taiyin.Ephemeris(load_builtin_eop=False)
+    ctx = eph.create_context()
+    ctx.configuration.set_route_rule(taiyin.RouteRule.semiAnalytic)
+    solar = taiyin.SolarDate(2933, 5, 15)
+    for cutoff, expected in [
+        (None, (4, 1)), (2792453.0, (3, 30)),
+        (float("inf"), (3, 30)), (2792177.0, (4, 1)),
+    ]:
+        config = taiyin.ChineseCalendarConfig.local_astronomical_utc_offset(
+            480, utc_boundary_end_jd=cutoff
+        )
+        cal = ctx.create_chinese_calendar(config)
+        lunar, _ = cal.from_solar(solar)
+        assert (lunar.month, lunar.day) == expected
+        assert cal.from_lunar(lunar)[0] == solar
+        cal.close()
+    for invalid in (float("nan"), -float("inf"), True):
+        with pytest.raises(ValueError, match="utcBoundaryEndJd"):
+            taiyin.ChineseCalendarConfig(utcBoundaryEndJd=invalid)
+    ctx.close()
 
 
 def test_context_owns_one_chinese_calendar_policy() -> None:

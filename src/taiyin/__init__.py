@@ -27,6 +27,7 @@ from .ganzhi import (
     GanzhiWuxing,
     HeavenlyStem,
 )
+from ._native import UtcDateTime
 from .time import (
     DeltaTModel,
     EphemerisFamily,
@@ -41,6 +42,7 @@ from .time import (
 from .position import (
     ApparentFrame,
     Body,
+    HamburgPlanet,
     CartesianState,
     EphemerisDiagnostic,
     Position,
@@ -184,6 +186,7 @@ __all__ = [
     "RuntimeDataSourceFormat",
     "RuntimeDataSourceKind",
     "AstroDateTime",
+    "UtcDateTime",
     "JulianDate",
     "TdbModel",
     "DeltaTModel",
@@ -194,6 +197,7 @@ __all__ = [
     "UtcLeapSecondRepresentationError",
     "ApparentFrame",
     "Body",
+    "HamburgPlanet",
     "CartesianState",
     "EphemerisDiagnostic",
     "Position",

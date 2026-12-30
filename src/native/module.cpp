@@ -1862,13 +1862,15 @@ public:
         int mode,
         int day_boundary_mode,
         int utc_offset_minutes,
-        double calendar_meridian_deg
+        double calendar_meridian_deg,
+        double utc_boundary_end_jd
     ) {
         taiyin::chinese_calendar::ChineseCalendarConfig config;
         config.mode = mode;
         config.day_boundary_mode = day_boundary_mode;
         config.utc_offset_minutes = utc_offset_minutes;
         config.calendar_meridian_deg = calendar_meridian_deg;
+        config.utc_boundary_end_jd = utc_boundary_end_jd;
         require_ok(call_native_without_gil([&]() {
             return taiyin::chinese_calendar::initialize_context(
                 &context_, &astronomy, &config);
@@ -2478,7 +2480,7 @@ PYBIND11_MODULE(_native, module) {
     module.attr("_CALENDAR_API") = py::capsule(
         const_cast<taiyin_python_calendar::Api*>(&kCalendarApi),
         taiyin_python_calendar::kName);
-    module.attr("__version__") = "1.1.0";
+    module.attr("__version__") = "1.6.0";
     module.attr("_C_API") = py::capsule(
         const_cast<taiyin_python_internal::CoreApiV1*>(&kCoreApiV1),
         taiyin_python_internal::core_api_capsule_name());
@@ -2501,6 +2503,45 @@ PYBIND11_MODULE(_native, module) {
         double value = NAN; require_ok(taiyin::runtime::find_global_star_magnitude(key.c_str(), &value), "StarCatalog.magnitude_of"); return value;
     });
 
+    py::class_<taiyin::UtcDateTime>(module, "UtcDateTime")
+        .def(py::init([](int64_t mjd, uint64_t nanos) {
+            taiyin::UtcDateTime utc{mjd, nanos};
+            taiyin::CalendarDateTime parts;
+            if (!taiyin::utc_calendar_parts(utc, &parts)) throw py::value_error("Invalid UTC label");
+            return utc;
+        }), py::arg("mjd"), py::arg("nanos_of_day"))
+        .def_readonly("mjd", &taiyin::UtcDateTime::mjd)
+        .def_readonly("nanos_of_day", &taiyin::UtcDateTime::nanos_of_day)
+        .def_static("from_calendar", [](const taiyin::CalendarDateTime& date) {
+            taiyin::UtcDateTime utc;
+            if (!taiyin::make_utc_datetime(date, &utc)) throw py::value_error("Invalid UTC calendar");
+            return utc;
+        })
+        .def("calendar_parts", [](const taiyin::UtcDateTime& utc) {
+            taiyin::CalendarDateTime date;
+            if (!taiyin::utc_calendar_parts(utc, &date)) throw py::value_error("Invalid UTC label");
+            return date;
+        })
+        .def("to_tai", [](const taiyin::UtcDateTime& utc) {
+            SplitJulianDate jd;
+            if (!taiyin::utc_to_tai(utc, &jd)) throw py::value_error("Invalid leap second or unsupported UTC date");
+            return jd;
+        })
+        .def("to_tt", [](const taiyin::UtcDateTime& utc) {
+            SplitJulianDate jd;
+            if (!taiyin::utc_to_tt(utc, &jd)) throw py::value_error("Invalid leap second or unsupported UTC date");
+            return jd;
+        })
+        .def_static("from_tai", [](const SplitJulianDate& jd) {
+            taiyin::UtcDateTime utc;
+            if (!taiyin::tai_to_utc(jd, &utc)) throw py::value_error("Outside UTC coverage");
+            return utc;
+        })
+        .def_static("from_tt", [](const SplitJulianDate& jd) {
+            taiyin::UtcDateTime utc;
+            if (!taiyin::tt_to_utc(jd, &utc)) throw py::value_error("Outside UTC coverage");
+            return utc;
+        });
     py::class_<SplitJulianDate>(module, "JulianDate")
         .def(py::init<int64_t, double>(), py::arg("day_number"), py::arg("day_fraction"))
         .def_static("from_double", [](double value) {
@@ -5064,12 +5105,16 @@ PYBIND11_MODULE(_native, module) {
     module.def("_create_chinese_calendar", [](const NativeCalcContext& astronomy,
                                                int mode, int day_boundary_mode,
                                                int utc_offset_minutes,
-                                               double calendar_meridian_deg) {
+                                               double calendar_meridian_deg,
+                                               py::object utc_boundary_end_jd) {
         return NativeChineseCalendarContext(
             astronomy, mode, day_boundary_mode, utc_offset_minutes,
-            calendar_meridian_deg);
+            calendar_meridian_deg, utc_boundary_end_jd.is_none()
+                ? taiyin::chinese_calendar::ChineseCalendarConfig().utc_boundary_end_jd
+                : utc_boundary_end_jd.cast<double>());
     }, py::arg("astronomy"), py::arg("mode"), py::arg("day_boundary_mode"),
-       py::arg("utc_offset_minutes"), py::arg("calendar_meridian_deg"));
+       py::arg("utc_offset_minutes"), py::arg("calendar_meridian_deg"),
+       py::arg("utc_boundary_end_jd") = py::none());
     module.def("_ganzhi_make", [](int stem_id, int branch_id) {
         uint8_t value = taiyin::chinese_calendar::kInvalidGanzhi;
         require_ok(taiyin::chinese_calendar::make_ganzhi(
